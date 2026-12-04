@@ -75,6 +75,13 @@ func TestTaskSheetSavesZeroDestinationsWithoutRuntimePreflight(t *testing.T) {
 	if len(a.watches) != 0 {
 		t.Fatal("empty task subscribed to source")
 	}
+	cronExpr := "*/5 * * * *"
+	record.Trigger = taskconfig.Trigger{Kind: "scheduled", CronExpression: &cronExpr}
+	a.tasks.Tasks[0] = record
+	a.syncWatches()
+	if len(a.watches) != 0 {
+		t.Fatal("empty scheduled task enrolled schedule")
+	}
 }
 
 func TestDestinationCancelIsRowScopedAndCopyIsIndependent(t *testing.T) {

@@ -149,6 +149,11 @@ func TestInvalidGoVariantsAndUnicode(t *testing.T) {
 	if _, e := Encode(ts); e == nil {
 		t.Fatal("incompatible filter accepted")
 	}
+	ts = legacy(t)
+	ts[0].Destinations = nil
+	if _, e := Validate(ts); e == nil {
+		t.Fatal("nil Destinations slice accepted")
+	}
 	for _, value := range []string{`"\ud800"`, `"\udfff"`, `"\ud800\u0041"`} {
 		var target Target
 		if e := json.Unmarshal([]byte(`{"kind":"local","Path":`+value+`}`), &target); e == nil {
