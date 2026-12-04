@@ -31,6 +31,7 @@ func TestArchImportsRule(t *testing.T) {
 	root := t.TempDir()
 	writeFixture(t, root, map[string]string{
 		"locales/en.json": `{}`,
+		"mygo.json":       `{"version":"0.1.0"}`,
 		"internal/bad/bad.go": `package bad
 import _ "github.com/egoist/mygo/ui"
 `,
@@ -110,6 +111,7 @@ func TestNoRawOSIORule(t *testing.T) {
 	root := t.TempDir()
 	writeFixture(t, root, map[string]string{
 		"locales/en.json": `{}`,
+		"mygo.json":       `{"version":"0.1.0"}`,
 		"caller.go": `package main
 import myos "os"
 func bad() {
@@ -167,6 +169,7 @@ func TestI18nCatalogRule(t *testing.T) {
 	root := t.TempDir()
 	writeFixture(t, root, map[string]string{
 		"locales/en.json": `{"已有 %s": "Has %s", "缺失": "Missing"}`,
+		"mygo.json":       `{"version":"0.1.0"}`,
 		"locales/ja.json": `{"已有 %s": "Bad %d", "多余": "Extra", "空值": ""}`,
 		"ui.go": `package main
 type app struct{}
@@ -204,5 +207,91 @@ func demo(a app) {
 		if v.File == "ui.go" && (v.Line <= 0 || v.Col <= 0) {
 			t.Errorf("expected exact line/col for ui.go violation, got %+v", v)
 		}
+	}
+}
+
+func TestNewMechanicalRules(t *testing.T) {
+	root := t.TempDir()
+	writeFixture(t, root, map[string]string{
+		"locales/en.json": `{}`,
+		"mygo.json":       `{"version":"v0.1.0"}`,
+		"sched.go": `package main
+import mycron "github.com/robfig/cron/v3"
+func bad() {
+	_ = mycron.New()
+	_ = mycron.NewParser(mycron.Minute)
+}
+`,
+		"legacy_bad.go": `package main
+var p = "Data/tasks.json"
+`,
+		"internal/appcore/legacy_import.go": `package appcore
+var allowed = "tasks.json"
+`,
+		"legacy_import_ui.go": `package main
+var allowedUI = "tasks.json"
+`,
+		"internal/fileinventory/walk_bad.go": `package fileinventory
+import "os"
+func bad() {
+	_, _ = os.OpenFile("x", 0, 0)
+	_ = os.MkdirAll("y", 0o700)
+	_ = os.Remove("z")
+	_, _ = os.Open("ok")
+}
+`,
+	})
+
+	vs, err := Check(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checks := []struct {
+		file string
+		rule string
+		msg  string
+	}{
+		{"sched.go", "no-cron-scheduler", "cron.NewParser"},
+		{"legacy_bad.go", "no-legacy-tasks-json", "tasks.json"},
+		{"internal/fileinventory/walk_bad.go", "readonly-fileinventory", "os.OpenFile"},
+		{"internal/fileinventory/walk_bad.go", "readonly-fileinventory", "os.MkdirAll"},
+		{"internal/fileinventory/walk_bad.go", "readonly-fileinventory", "os.Remove"},
+		{"mygo.json", "version-manifest", "SemVer"},
+	}
+	for _, c := range checks {
+		if !hasRule(vs, c.file, c.rule, c.msg) {
+			t.Errorf("expected (%s, %s, %s); got %v", c.file, c.rule, c.msg, vs)
+		}
+	}
+	for _, allowed := range []string{"internal/appcore/legacy_import.go", "legacy_import_ui.go"} {
+		if hasRule(vs, allowed, "no-legacy-tasks-json", "") {
+			t.Errorf("unexpected no-legacy-tasks-json on %s: %v", allowed, vs)
+		}
+	}
+	if hasRule(vs, "internal/fileinventory/walk_bad.go", "readonly-fileinventory", "os.Open(") {
+		t.Errorf("unexpected flag on os.Open: %v", vs)
+	}
+
+	missingRoot := t.TempDir()
+	writeFixture(t, missingRoot, map[string]string{"locales/en.json": `{}`})
+	mvs, err := Check(missingRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !hasRule(mvs, "mygo.json", "version-manifest", "missing") {
+		t.Errorf("expected missing mygo.json violation; got %v", mvs)
+	}
+
+	validRoot := t.TempDir()
+	writeFixture(t, validRoot, map[string]string{
+		"locales/en.json": `{}`,
+		"mygo.json":       `{"version":"1.2.3"}`,
+	})
+	vvs, err := Check(validRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(vvs) != 0 {
+		t.Errorf("expected 0 violations on valid fixture; got %v", vvs)
 	}
 }

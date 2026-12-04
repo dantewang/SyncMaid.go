@@ -59,6 +59,23 @@ var rawOSIOFuncs = map[string]bool{
 	"RemoveAll":  true,
 }
 
+var mutatingOSFuncs = map[string]bool{
+	"Create":     true,
+	"CreateTemp": true,
+	"Mkdir":      true,
+	"MkdirAll":   true,
+	"OpenFile":   true,
+	"Remove":     true,
+	"RemoveAll":  true,
+	"Rename":     true,
+	"WriteFile":  true,
+	"Truncate":   true,
+	"Chmod":      true,
+	"Chtimes":    true,
+}
+
+var semverVersionRe = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
+
 var interpolationVerbs = regexp.MustCompile(`%[-+.0-9]*[sdf]`)
 
 // Check runs all repository lint rules under repoRoot using only the Go standard library.
@@ -100,12 +117,20 @@ func Check(repoRoot string) ([]Violation, error) {
 	for _, pf := range parsed {
 		violations = append(violations, checkArchImports(fset, pf.rel, pf.file)...)
 		violations = append(violations, checkNoRawOSIO(fset, pf.rel, pf.file)...)
+		violations = append(violations, checkNoCronScheduler(fset, pf.rel, pf.file)...)
+		violations = append(violations, checkNoLegacyTasksJSON(fset, pf.rel, pf.file)...)
+		violations = append(violations, checkReadonlyFileInventory(fset, pf.rel, pf.file)...)
 	}
 	i18nViolations, err := checkI18nCatalog(root, fset, parsed)
 	if err != nil {
 		return nil, err
 	}
 	violations = append(violations, i18nViolations...)
+	versionViolations, err := checkVersionManifest(root)
+	if err != nil {
+		return nil, err
+	}
+	violations = append(violations, versionViolations...)
 
 	slices.SortFunc(violations, func(a, b Violation) int {
 		return cmp.Or(
@@ -177,23 +202,26 @@ func requiresE2E(f *ast.File) bool {
 	return false
 }
 
-func checkNoRawOSIO(fset *token.FileSet, rel string, f *ast.File) []Violation {
-	osAliases := map[string]bool{}
+func importAliases(f *ast.File, targetPkg, defaultName string) map[string]bool {
+	aliases := map[string]bool{}
 	for _, imp := range f.Imports {
 		pkg, err := strconv.Unquote(imp.Path.Value)
-		if err != nil || pkg != "os" {
+		if err != nil || pkg != targetPkg {
 			continue
 		}
 		if imp.Name == nil {
-			osAliases["os"] = true
+			aliases[defaultName] = true
 		} else if imp.Name.Name != "_" && imp.Name.Name != "." {
-			osAliases[imp.Name.Name] = true
+			aliases[imp.Name.Name] = true
 		}
 	}
-	if len(osAliases) == 0 {
+	return aliases
+}
+
+func inspectPkgCalls(fset *token.FileSet, rel string, f *ast.File, aliases map[string]bool, funcs map[string]bool, rule string, msgFn func(fnName string) string) []Violation {
+	if len(aliases) == 0 {
 		return nil
 	}
-
 	var out []Violation
 	ast.Inspect(f, func(n ast.Node) bool {
 		call, ok := n.(*ast.CallExpr)
@@ -201,14 +229,14 @@ func checkNoRawOSIO(fset *token.FileSet, rel string, f *ast.File) []Violation {
 			return true
 		}
 		sel, ok := call.Fun.(*ast.SelectorExpr)
-		if !ok || !rawOSIOFuncs[sel.Sel.Name] {
+		if !ok || !funcs[sel.Sel.Name] {
 			return true
 		}
 		id, ok := sel.X.(*ast.Ident)
-		if !ok || !osAliases[id.Name] {
+		if !ok || !aliases[id.Name] {
 			return true
 		}
-		if sel.Sel.Name == "CreateTemp" && (rel == "internal/atomicfile/atomic.go" || rel == "internal/taskstore/io.go") {
+		if rule == "no-raw-os-io" && sel.Sel.Name == "CreateTemp" && (rel == "internal/atomicfile/atomic.go" || rel == "internal/taskstore/io.go") {
 			return true
 		}
 		pos := fset.Position(call.Pos())
@@ -216,12 +244,94 @@ func checkNoRawOSIO(fset *token.FileSet, rel string, f *ast.File) []Violation {
 			File:    rel,
 			Line:    pos.Line,
 			Col:     pos.Column,
-			Rule:    "no-raw-os-io",
-			Message: fmt.Sprintf("avoid raw os.%s; use internal/atomicfile or internal/windowsfs", sel.Sel.Name),
+			Rule:    rule,
+			Message: msgFn(sel.Sel.Name),
 		})
 		return true
 	})
 	return out
+}
+
+func checkNoRawOSIO(fset *token.FileSet, rel string, f *ast.File) []Violation {
+	return inspectPkgCalls(fset, rel, f, importAliases(f, "os", "os"), rawOSIOFuncs, "no-raw-os-io", func(fn string) string {
+		return fmt.Sprintf("avoid raw os.%s; use internal/atomicfile or internal/windowsfs", fn)
+	})
+}
+
+func checkNoCronScheduler(fset *token.FileSet, rel string, f *ast.File) []Violation {
+	return inspectPkgCalls(fset, rel, f, importAliases(f, "github.com/robfig/cron/v3", "cron"), map[string]bool{"New": true}, "no-cron-scheduler", func(string) string {
+		return "use cron.NewParser instead of cron.New scheduler"
+	})
+}
+
+func checkNoLegacyTasksJSON(fset *token.FileSet, rel string, f *ast.File) []Violation {
+	if rel == "internal/appcore/legacy_import.go" || rel == "legacy_import_ui.go" {
+		return nil
+	}
+	var out []Violation
+	ast.Inspect(f, func(n ast.Node) bool {
+		lit, ok := n.(*ast.BasicLit)
+		if !ok || lit.Kind != token.STRING {
+			return true
+		}
+		val, err := strconv.Unquote(lit.Value)
+		if err != nil {
+			return true
+		}
+		if strings.Contains(strings.ToLower(val), "tasks.json") {
+			pos := fset.Position(lit.Pos())
+			out = append(out, Violation{
+				File:    rel,
+				Line:    pos.Line,
+				Col:     pos.Column,
+				Rule:    "no-legacy-tasks-json",
+				Message: "production code must not reference legacy tasks.json outside explicit import",
+			})
+		}
+		return true
+	})
+	return out
+}
+
+func checkReadonlyFileInventory(fset *token.FileSet, rel string, f *ast.File) []Violation {
+	if !strings.HasPrefix(rel, "internal/fileinventory/") {
+		return nil
+	}
+	return inspectPkgCalls(fset, rel, f, importAliases(f, "os", "os"), mutatingOSFuncs, "readonly-fileinventory", func(fn string) string {
+		return fmt.Sprintf("internal/fileinventory is read-only and must not call os.%s", fn)
+	})
+}
+
+func checkVersionManifest(root string) ([]Violation, error) {
+	data, err := os.ReadFile(filepath.Join(root, "mygo.json"))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return []Violation{{
+				File:    "mygo.json",
+				Rule:    "version-manifest",
+				Message: "missing required version manifest mygo.json",
+			}}, nil
+		}
+		return nil, err
+	}
+	var manifest struct {
+		Version string `json:"version"`
+	}
+	if err := json.Unmarshal(data, &manifest); err != nil {
+		return []Violation{{
+			File:    "mygo.json",
+			Rule:    "version-manifest",
+			Message: fmt.Sprintf("invalid JSON: %v", err),
+		}}, nil
+	}
+	if !semverVersionRe.MatchString(manifest.Version) {
+		return []Violation{{
+			File:    "mygo.json",
+			Rule:    "version-manifest",
+			Message: fmt.Sprintf("version %q must match strict SemVer X.Y.Z without v prefix", manifest.Version),
+		}}, nil
+	}
+	return nil, nil
 }
 
 func checkI18nCatalog(root string, fset *token.FileSet, files []parsedFile) ([]Violation, error) {
