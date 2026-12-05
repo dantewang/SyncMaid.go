@@ -147,6 +147,7 @@ func Check(repoRoot string) ([]Violation, error) {
 func checkArchImports(fset *token.FileSet, rel string, f *ast.File) []Violation {
 	var out []Violation
 	isInternal := strings.HasPrefix(rel, "internal/")
+	isUI := strings.HasPrefix(rel, "internal/ui/")
 	isPureCore := strings.HasPrefix(rel, "internal/taskconfig/") || strings.HasPrefix(rel, "internal/filefilter/")
 	e2eOnly := requiresE2E(f)
 
@@ -160,8 +161,8 @@ func checkArchImports(fset *token.FileSet, rel string, f *ast.File) []Violation 
 			out = append(out, Violation{File: rel, Line: pos.Line, Col: pos.Column, Rule: "arch-imports", Message: msg})
 		}
 
-		if isInternal && importsPrefix(pkg, "github.com/egoist/mygo") {
-			add(fmt.Sprintf("internal package must not import %q", pkg))
+		if isInternal && !isUI && importsPrefix(pkg, "github.com/egoist/mygo") {
+			add(fmt.Sprintf("non-UI internal package must not import %q", pkg))
 		}
 		if isPureCore && (importsPrefix(pkg, "os") ||
 			importsPrefix(pkg, "golang.org/x/sys/windows") ||
@@ -265,7 +266,7 @@ func checkNoCronScheduler(fset *token.FileSet, rel string, f *ast.File) []Violat
 }
 
 func checkNoLegacyTasksJSON(fset *token.FileSet, rel string, f *ast.File) []Violation {
-	if rel == "internal/appcore/legacy_import.go" || rel == "legacy_import_ui.go" {
+	if rel == "internal/appcore/legacy_import.go" || rel == "internal/ui/legacy_import_ui.go" || rel == "legacy_import_ui.go" {
 		return nil
 	}
 	var out []Violation

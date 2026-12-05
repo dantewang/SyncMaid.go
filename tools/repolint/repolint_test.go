@@ -35,6 +35,9 @@ func TestArchImportsRule(t *testing.T) {
 		"internal/bad/bad.go": `package bad
 import _ "github.com/egoist/mygo/ui"
 `,
+		"internal/ui/ok.go": `package ui
+import _ "github.com/egoist/mygo/ui"
+`,
 		"internal/taskconfig/model.go": `package taskconfig
 import (
 	_ "os"
@@ -100,7 +103,7 @@ import _ "os/exec"
 			t.Errorf("expected arch-imports violation for (%s, %s); got:\n%v", w.file, w.msg, vs)
 		}
 	}
-	for _, forbiddenFile := range []string{"e2e_ok.go", "e2e_and_windows_ok.go", "e2e/should_skip.go", "root_test.go", "tools/helper/main.go"} {
+	for _, forbiddenFile := range []string{"internal/ui/ok.go", "e2e_ok.go", "e2e_and_windows_ok.go", "e2e/should_skip.go", "root_test.go", "tools/helper/main.go"} {
 		if slices.ContainsFunc(vs, func(v Violation) bool { return strings.Contains(v.File, forbiddenFile) }) {
 			t.Errorf("unexpected violation in skipped/allowed file %s: %v", forbiddenFile, vs)
 		}
@@ -231,6 +234,9 @@ var p = "Data/tasks.json"
 		"internal/appcore/legacy_import.go": `package appcore
 var allowed = "tasks.json"
 `,
+		"internal/ui/legacy_import_ui.go": `package ui
+var allowedNewUI = "tasks.json"
+`,
 		"legacy_import_ui.go": `package main
 var allowedUI = "tasks.json"
 `,
@@ -266,7 +272,7 @@ func bad() {
 			t.Errorf("expected (%s, %s, %s); got %v", c.file, c.rule, c.msg, vs)
 		}
 	}
-	for _, allowed := range []string{"internal/appcore/legacy_import.go", "legacy_import_ui.go"} {
+	for _, allowed := range []string{"internal/appcore/legacy_import.go", "internal/ui/legacy_import_ui.go", "legacy_import_ui.go"} {
 		if hasRule(vs, allowed, "no-legacy-tasks-json", "") {
 			t.Errorf("unexpected no-legacy-tasks-json on %s: %v", allowed, vs)
 		}
