@@ -266,7 +266,7 @@ func checkNoCronScheduler(fset *token.FileSet, rel string, f *ast.File) []Violat
 }
 
 func checkNoLegacyTasksJSON(fset *token.FileSet, rel string, f *ast.File) []Violation {
-	if rel == "internal/appcore/legacy_import.go" || rel == "internal/ui/legacy_import_ui.go" || rel == "legacy_import_ui.go" {
+	if rel == "internal/appcore/legacy_import.go" || rel == "internal/ui/legacy_import_ui.go" {
 		return nil
 	}
 	var out []Violation

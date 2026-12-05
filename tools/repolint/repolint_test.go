@@ -237,9 +237,6 @@ var allowed = "tasks.json"
 		"internal/ui/legacy_import_ui.go": `package ui
 var allowedNewUI = "tasks.json"
 `,
-		"legacy_import_ui.go": `package main
-var allowedUI = "tasks.json"
-`,
 		"internal/fileinventory/walk_bad.go": `package fileinventory
 import "os"
 func bad() {
@@ -272,7 +269,7 @@ func bad() {
 			t.Errorf("expected (%s, %s, %s); got %v", c.file, c.rule, c.msg, vs)
 		}
 	}
-	for _, allowed := range []string{"internal/appcore/legacy_import.go", "internal/ui/legacy_import_ui.go", "legacy_import_ui.go"} {
+	for _, allowed := range []string{"internal/appcore/legacy_import.go", "internal/ui/legacy_import_ui.go"} {
 		if hasRule(vs, allowed, "no-legacy-tasks-json", "") {
 			t.Errorf("unexpected no-legacy-tasks-json on %s: %v", allowed, vs)
 		}
