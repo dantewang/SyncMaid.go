@@ -287,7 +287,7 @@ func (a *application) startTaskRun(id taskconfig.ID, name string, q syncengine.M
 		batchIdx = a.batch.total - len(a.batch.pending)
 	}
 	a.stopLiveTicker()
-	tracker := newLiveRunTracker(id, name, q, automatic, batchIdx, batchTotal, time.Now())
+	tracker := appcore.NewLiveRunTracker(id, name, q, automatic, batchIdx, batchTotal, time.Now())
 	a.liveTracker = tracker
 	a.liveSnapshot = tracker.Snapshot(time.Now())
 	stopTicker := make(chan struct{})

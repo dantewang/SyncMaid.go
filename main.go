@@ -79,8 +79,8 @@ type application struct {
 	manual             manualSession
 	run                activeRun
 	quitPending        bool
-	liveTracker        *liveRunTracker
-	liveSnapshot       liveRunSnapshot
+	liveTracker        *appcore.LiveRunTracker
+	liveSnapshot       appcore.LiveRunSnapshot
 	liveTickerStop     chan struct{}
 	window             *mygo.Window
 	tasks              *appcore.SavedTaskLibrary

@@ -1,12 +1,12 @@
-package main
+package appcore
 
 import (
 	"strings"
 )
 
-// classifySyncError maps raw engine/OS diagnostics to concise localized summary
+// ClassifySyncError maps raw engine/OS diagnostics to concise localized summary
 // and hint catalog keys while preserving the raw string for technical logs.
-func classifySyncError(raw string) (summaryKey, hintKey string) {
+func ClassifySyncError(raw string) (summaryKey, hintKey string) {
 	lower := strings.ToLower(strings.TrimSpace(raw))
 	if lower == "" {
 		return "查看日志", "请查看下方技术详情以排查具体错误原因。"

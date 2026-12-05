@@ -66,7 +66,7 @@ func TestTaskSheetSavesZeroDestinationsWithoutRuntimePreflight(t *testing.T) {
 		t.Fatal("no-op accessed or created missing source", err)
 	}
 	a.startManual()
-	if a.manual.message.key != "无目标，未执行文件操作。" || a.manual.busy() {
+	if a.manual.message.Key != "无目标，未执行文件操作。" || a.manual.busy() {
 		t.Fatal(a.manual.message)
 	}
 	record.Trigger = taskconfig.Trigger{Kind: "watch"}

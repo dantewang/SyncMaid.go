@@ -164,7 +164,7 @@ func TestClassifySyncErrorCatalogCoverage(t *testing.T) {
 		{"some unexpected low-level failure", "查看日志"},
 	}
 	for _, tc := range cases {
-		summaryKey, hintKey := classifySyncError(tc.raw)
+		summaryKey, hintKey := appcore.ClassifySyncError(tc.raw)
 		if summaryKey != tc.wantKey {
 			t.Fatalf("classifySyncError(%q) = %q, want %q", tc.raw, summaryKey, tc.wantKey)
 		}
@@ -300,7 +300,7 @@ func TestEditorInlineOverlapHintsAndSaveDisable(t *testing.T) {
 	}
 
 	a.manual.target = `Z:\Sibling`
-	if msg, ok := a.destinationOverlapMessage(destID, a.manual.target); !ok || msg.key == "" {
+	if msg, ok := a.destinationOverlapMessage(destID, a.manual.target); !ok || msg.Key == "" {
 		t.Fatal("expected sibling destination overlap message")
 	}
 	if a.acceptDestination(destID) {
@@ -402,7 +402,7 @@ func TestGlobalExecutionBannerStatesAndDrawer(t *testing.T) {
 	a := &application{
 		locale: "zh-Hans",
 		run:    activeRun{phase: runRunning, id: 1, taskID: taskID},
-		liveSnapshot: liveRunSnapshot{
+		liveSnapshot: appcore.LiveRunSnapshot{
 			Active:           true,
 			TaskID:           taskID,
 			TaskName:         "DocsBackup",
@@ -432,12 +432,12 @@ func TestGlobalExecutionBannerStatesAndDrawer(t *testing.T) {
 				ProcessedBytes: 1 << 30,
 				Deferred:       1,
 			},
-			Destinations: []liveDestSnapshot{
+			Destinations: []appcore.LiveDestSnapshot{
 				{ID: d1, Name: "LocalD", Result: syncengine.DestinationResult{ID: d1, Name: "LocalD", State: syncengine.DestinationSucceeded, Progress: syncengine.TransferProgress{Copied: 450}}, Fraction: 1},
 				{ID: d2, Name: "NAS", Result: syncengine.DestinationResult{ID: d2, Name: "NAS", State: syncengine.DestinationRunning, Progress: syncengine.TransferProgress{Stage: "同步中", Total: 450, Copied: 128, TotalBytes: 4 << 30, ProcessedBytes: 1 << 30}}, Fraction: 0.42},
 			},
-			Events: []liveEvent{
-				{At: time.Now(), Level: liveEventWarn, Message: messagef("延迟文件（被占用或变化）：%s", "temp/lock.db")},
+			Events: []appcore.LiveEvent{
+				{At: time.Now(), Level: appcore.LiveEventWarn, Message: messagef("延迟文件（被占用或变化）：%s", "temp/lock.db")},
 			},
 		},
 	}
@@ -498,7 +498,7 @@ func TestHistoryAuditFiltersAndLiveMerge(t *testing.T) {
 				{ID: failTaskID, Name: "FailTask"},
 			},
 		},
-		liveSnapshot: liveRunSnapshot{
+		liveSnapshot: appcore.LiveRunSnapshot{
 			Active:   true,
 			TaskID:   liveTaskID,
 			TaskName: "LiveTask",
@@ -507,7 +507,7 @@ func TestHistoryAuditFiltersAndLiveMerge(t *testing.T) {
 			Started:  now,
 			Stage:    "同步中",
 			Fraction: 0.5,
-			Events:   []liveEvent{{At: now, Level: liveEventInfo, Message: messagef("开始运行任务：%s", "LiveTask")}},
+			Events:   []appcore.LiveEvent{{At: now, Level: appcore.LiveEventInfo, Message: messagef("开始运行任务：%s", "LiveTask")}},
 		},
 		historyView: appcore.RunHistoryData{
 			Recent: []appcore.RunRecord{

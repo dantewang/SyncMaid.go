@@ -1,10 +1,9 @@
-package main
+package appcore
 
 import (
 	"fmt"
 	"math"
 	"sync"
-	"syncmaid/internal/appcore"
 	"syncmaid/internal/syncengine"
 	"syncmaid/internal/taskconfig"
 	"syncmaid/internal/winutil"
@@ -13,30 +12,32 @@ import (
 
 const liveEventRingCapacity = 200
 
-type liveEventLevel uint8
+// LiveEventLevel classifies milestone entries emitted during a live run.
+type LiveEventLevel uint8
 
 const (
-	liveEventInfo liveEventLevel = iota
-	liveEventWarn
-	liveEventError
+	LiveEventInfo LiveEventLevel = iota
+	LiveEventWarn
+	LiveEventError
 )
 
-type liveEvent struct {
+// LiveEvent represents a single timestamped milestone in a live run.
+type LiveEvent struct {
 	At       time.Time
-	Level    liveEventLevel
+	Level    LiveEventLevel
 	DestID   taskconfig.ID
 	DestName string
-	Message  localizedMessage
+	Message  LocalizedMessage
 }
 
 // liveEventRing stores bounded recent run milestones in memory without disk writes.
 type liveEventRing struct {
-	entries [liveEventRingCapacity]liveEvent
+	entries [liveEventRingCapacity]LiveEvent
 	head    int
 	count   int
 }
 
-func (r *liveEventRing) Push(ev liveEvent) {
+func (r *liveEventRing) Push(ev LiveEvent) {
 	if r.count < liveEventRingCapacity {
 		idx := (r.head + r.count) % liveEventRingCapacity
 		r.entries[idx] = ev
@@ -47,18 +48,19 @@ func (r *liveEventRing) Push(ev liveEvent) {
 	r.head = (r.head + 1) % liveEventRingCapacity
 }
 
-func (r *liveEventRing) Snapshot() []liveEvent {
+func (r *liveEventRing) Snapshot() []LiveEvent {
 	if r.count == 0 {
 		return nil
 	}
-	out := make([]liveEvent, r.count)
+	out := make([]LiveEvent, r.count)
 	for i := 0; i < r.count; i++ {
 		out[i] = r.entries[(r.head+i)%liveEventRingCapacity]
 	}
 	return out
 }
 
-type liveDestSnapshot struct {
+// LiveDestSnapshot captures a single destination's progress at snapshot time.
+type LiveDestSnapshot struct {
 	ID         taskconfig.ID
 	Name       string
 	TargetPath string
@@ -67,13 +69,14 @@ type liveDestSnapshot struct {
 	Fraction   float64
 }
 
-type liveRunSnapshot struct {
+// LiveRunSnapshot is an immutable point-in-time view of an active or finished run.
+type LiveRunSnapshot struct {
 	Active           bool
 	Finished         bool
 	TaskID           taskconfig.ID
 	TaskName         string
 	Kind             taskconfig.TaskKind
-	Origin           appcore.TriggerOrigin
+	Origin           TriggerOrigin
 	BatchIndex       int
 	BatchTotal       int
 	Started          time.Time
@@ -95,10 +98,10 @@ type liveRunSnapshot struct {
 	ByteRateBps      float64
 	Stalled          bool
 	Progress         syncengine.TransferProgress
-	Destinations     []liveDestSnapshot
+	Destinations     []LiveDestSnapshot
 	Results          syncengine.MultipleResult
-	Events           []liveEvent
-	Outcome          appcore.OutcomeState
+	Events           []LiveEvent
+	Outcome          OutcomeState
 	Error            string
 }
 
@@ -187,7 +190,8 @@ func (e *liveETAEstimator) observeBytes(p syncengine.TransferProgress, now time.
 	}
 }
 
-func destinationDoneFiles(p syncengine.TransferProgress) int {
+// DestinationDoneFiles returns the number of finished files in p.
+func DestinationDoneFiles(p syncengine.TransferProgress) int {
 	return p.Copied + p.Unchanged + p.Retained + p.Deferred + p.Failed
 }
 
@@ -200,7 +204,8 @@ func isIndeterminateStage(stage string) bool {
 	}
 }
 
-func computeProgressFraction(r syncengine.DestinationResult, stopping bool) float64 {
+// ComputeProgressFraction computes the completion ratio [0, 1] or -1 if indeterminate.
+func ComputeProgressFraction(r syncengine.DestinationResult, stopping bool) float64 {
 	if stopping {
 		return -1
 	}
@@ -238,7 +243,7 @@ func computeProgressFraction(r syncengine.DestinationResult, stopping bool) floa
 		return clamp01(float64(p.Copied) / float64(p.PlannedCopyFiles))
 	}
 	// Add-only or Move phase.
-	doneFiles := destinationDoneFiles(p)
+	doneFiles := DestinationDoneFiles(p)
 	if p.Total <= 0 {
 		if p.Stage == "无匹配文件" || p.Stage == "已完成" {
 			return 1
@@ -309,7 +314,7 @@ func (e *liveETAEstimator) estimate(r syncengine.DestinationResult, frac float64
 	}
 
 	dt := now.Sub(e.lastSampleAt)
-	doneFiles := destinationDoneFiles(p)
+	doneFiles := DestinationDoneFiles(p)
 	removedTotal := p.Removed + p.RemovedDirs
 	if dt >= 500*time.Millisecond {
 		secs := dt.Seconds()
@@ -410,12 +415,13 @@ func (e *liveETAEstimator) estimate(r syncengine.DestinationResult, frac float64
 	return true, roundDisplayETA(candidate), mode, byteRate, stalled
 }
 
-type liveRunTracker struct {
+// LiveRunTracker aggregates destination updates, ETA, and milestones for an active task run.
+type LiveRunTracker struct {
 	mu             sync.Mutex
 	taskID         taskconfig.ID
 	taskName       string
 	kind           taskconfig.TaskKind
-	origin         appcore.TriggerOrigin
+	origin         TriggerOrigin
 	batchIndex     int
 	batchTotal     int
 	started        time.Time
@@ -424,7 +430,7 @@ type liveRunTracker struct {
 	finished       bool
 	stopping       bool
 	waitingConfirm bool
-	outcome        appcore.OutcomeState
+	outcome        OutcomeState
 	errText        string
 	destOrder      []taskconfig.ID
 	destMeta       map[taskconfig.ID]syncengine.ManualDestination
@@ -439,12 +445,13 @@ type liveRunTracker struct {
 	eta            liveETAEstimator
 }
 
-func newLiveRunTracker(id taskconfig.ID, name string, q syncengine.ManualTaskRequest, automatic bool, batchIndex, batchTotal int, now time.Time) *liveRunTracker {
-	origin := appcore.OriginManual
+// NewLiveRunTracker creates and initializes a LiveRunTracker for a task execution.
+func NewLiveRunTracker(id taskconfig.ID, name string, q syncengine.ManualTaskRequest, automatic bool, batchIndex, batchTotal int, now time.Time) *LiveRunTracker {
+	origin := OriginManual
 	if automatic {
-		origin = appcore.TriggerOrigin(q.Trigger.Kind)
+		origin = TriggerOrigin(q.Trigger.Kind)
 		if origin == "" {
-			origin = appcore.OriginWatch
+			origin = OriginWatch
 		}
 	}
 	order := make([]taskconfig.ID, 0, len(q.Destinations))
@@ -453,7 +460,7 @@ func newLiveRunTracker(id taskconfig.ID, name string, q syncengine.ManualTaskReq
 		order = append(order, d.ID)
 		meta[d.ID] = d
 	}
-	t := &liveRunTracker{
+	t := &LiveRunTracker{
 		taskID:       id,
 		taskName:     name,
 		kind:         syncengine.ManualKind(q.Kind),
@@ -477,15 +484,15 @@ func newLiveRunTracker(id taskconfig.ID, name string, q syncengine.ManualTaskReq
 	for did, res := range t.results {
 		t.lastState[did] = res.State
 	}
-	t.ring.Push(liveEvent{
+	t.ring.Push(LiveEvent{
 		At:      now,
-		Level:   liveEventInfo,
-		Message: messagef("开始运行任务：%s", name),
+		Level:   LiveEventInfo,
+		Message: Messagef("开始运行任务：%s", name),
 	})
 	return t
 }
 
-func (t *liveRunTracker) UpdateDestination(r syncengine.DestinationResult) (milestone bool) {
+func (t *LiveRunTracker) UpdateDestination(r syncengine.DestinationResult) (milestone bool) {
 	now := time.Now()
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -522,44 +529,44 @@ func (t *liveRunTracker) UpdateDestination(r syncengine.DestinationResult) (mile
 		milestone = true
 		switch r.State {
 		case syncengine.DestinationRunning:
-			t.ring.Push(liveEvent{
+			t.ring.Push(LiveEvent{
 				At:       now,
-				Level:    liveEventInfo,
+				Level:    LiveEventInfo,
 				DestID:   r.ID,
 				DestName: r.Name,
-				Message:  messagef("开始目标：%s", r.Name),
+				Message:  Messagef("开始目标：%s", r.Name),
 			})
 		case syncengine.DestinationSucceeded, syncengine.DestinationNoMatches:
-			t.ring.Push(liveEvent{
+			t.ring.Push(LiveEvent{
 				At:       now,
-				Level:    liveEventInfo,
+				Level:    LiveEventInfo,
 				DestID:   r.ID,
 				DestName: r.Name,
-				Message:  messagef("完成目标：%s", r.Name),
+				Message:  Messagef("完成目标：%s", r.Name),
 			})
 		case syncengine.DestinationIncomplete:
-			t.ring.Push(liveEvent{
+			t.ring.Push(LiveEvent{
 				At:       now,
-				Level:    liveEventWarn,
+				Level:    LiveEventWarn,
 				DestID:   r.ID,
 				DestName: r.Name,
-				Message:  messagef("部分完成目标 %s（延迟 %d 个）", r.Name, r.Progress.Deferred),
+				Message:  Messagef("部分完成目标 %s（延迟 %d 个）", r.Name, r.Progress.Deferred),
 			})
 		case syncengine.DestinationFailed:
-			t.ring.Push(liveEvent{
+			t.ring.Push(LiveEvent{
 				At:       now,
-				Level:    liveEventError,
+				Level:    LiveEventError,
 				DestID:   r.ID,
 				DestName: r.Name,
-				Message:  messagef("目标失败 %s: %s", r.Name, r.Error),
+				Message:  Messagef("目标失败 %s: %s", r.Name, r.Error),
 			})
 		case syncengine.DestinationCanceled, syncengine.DestinationSkipped:
-			t.ring.Push(liveEvent{
+			t.ring.Push(LiveEvent{
 				At:       now,
-				Level:    liveEventWarn,
+				Level:    LiveEventWarn,
 				DestID:   r.ID,
 				DestName: r.Name,
-				Message:  messagef("目标已停止或跳过：%s", r.Name),
+				Message:  Messagef("目标已停止或跳过：%s", r.Name),
 			})
 		}
 	}
@@ -571,36 +578,36 @@ func (t *liveRunTracker) UpdateDestination(r syncengine.DestinationResult) (mile
 		case "同步中":
 			if !t.lastScanLogged && r.Progress.SourceFiles > 0 {
 				t.lastScanLogged = true
-				t.ring.Push(liveEvent{
+				t.ring.Push(LiveEvent{
 					At:       now,
-					Level:    liveEventInfo,
+					Level:    LiveEventInfo,
 					DestID:   r.ID,
 					DestName: r.Name,
-					Message:  messagef("源扫描完成：%d 个文件", r.Progress.SourceFiles),
+					Message:  Messagef("源扫描完成：%d 个文件", r.Progress.SourceFiles),
 				})
 			}
-			t.ring.Push(liveEvent{
+			t.ring.Push(LiveEvent{
 				At:       now,
-				Level:    liveEventInfo,
+				Level:    LiveEventInfo,
 				DestID:   r.ID,
 				DestName: r.Name,
-				Message:  messagef("%s：匹配 %d 个文件 (%s)", r.Name, r.Progress.Total, formatBytesHuman(r.Progress.TotalBytes)),
+				Message:  Messagef("%s：匹配 %d 个文件 (%s)", r.Name, r.Progress.Total, FormatBytesHuman(r.Progress.TotalBytes)),
 			})
 		case "等待删除确认":
-			t.ring.Push(liveEvent{
+			t.ring.Push(LiveEvent{
 				At:       now,
-				Level:    liveEventWarn,
+				Level:    LiveEventWarn,
 				DestID:   r.ID,
 				DestName: r.Name,
-				Message:  messagef("%s：等待删除确认（待移除 %d 个文件）", r.Name, r.Progress.PlannedRemoveFiles),
+				Message:  Messagef("%s：等待删除确认（待移除 %d 个文件）", r.Name, r.Progress.PlannedRemoveFiles),
 			})
 		case "移除多余文件":
-			t.ring.Push(liveEvent{
+			t.ring.Push(LiveEvent{
 				At:       now,
-				Level:    liveEventInfo,
+				Level:    LiveEventInfo,
 				DestID:   r.ID,
 				DestName: r.Name,
-				Message:  messagef("%s：开始移除 %d 个多余文件", r.Name, r.Progress.PlannedRemoveFiles),
+				Message:  Messagef("%s：开始移除 %d 个多余文件", r.Name, r.Progress.PlannedRemoveFiles),
 			})
 		}
 	}
@@ -612,36 +619,36 @@ func (t *liveRunTracker) UpdateDestination(r syncengine.DestinationResult) (mile
 		if n := len(r.Progress.DeferredPaths); n > 0 {
 			pathSample = r.Progress.DeferredPaths[n-1]
 		}
-		t.ring.Push(liveEvent{
+		t.ring.Push(LiveEvent{
 			At:       now,
-			Level:    liveEventWarn,
+			Level:    LiveEventWarn,
 			DestID:   r.ID,
 			DestName: r.Name,
-			Message:  messagef("延迟文件（被占用或变化）：%s", pathSample),
+			Message:  Messagef("延迟文件（被占用或变化）：%s", pathSample),
 		})
 	}
 	if r.Progress.Failed > prevFail {
 		t.lastFailed[r.ID] = r.Progress.Failed
 		milestone = true
-		t.ring.Push(liveEvent{
+		t.ring.Push(LiveEvent{
 			At:       now,
-			Level:    liveEventError,
+			Level:    LiveEventError,
 			DestID:   r.ID,
 			DestName: r.Name,
-			Message:  messagef("文件失败：%s", r.Progress.Path),
+			Message:  Messagef("文件失败：%s", r.Progress.Path),
 		})
 	}
 	return milestone
 }
 
-func (t *liveRunTracker) SetPaused(paused bool, now time.Time) {
+func (t *LiveRunTracker) SetPaused(paused bool, now time.Time) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.waitingConfirm = paused
 	t.eta.setPaused(paused, now)
 }
 
-func (t *liveRunTracker) MarkStopping(now time.Time) {
+func (t *LiveRunTracker) MarkStopping(now time.Time) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.stopping {
@@ -650,14 +657,14 @@ func (t *liveRunTracker) MarkStopping(now time.Time) {
 	t.stopping = true
 	t.waitingConfirm = false
 	t.eta.setPaused(false, now)
-	t.ring.Push(liveEvent{
+	t.ring.Push(LiveEvent{
 		At:      now,
-		Level:   liveEventWarn,
-		Message: messagef("用户请求停止，正在安全清理临时文件…"),
+		Level:   LiveEventWarn,
+		Message: Messagef("用户请求停止，正在安全清理临时文件…"),
 	})
 }
 
-func (t *liveRunTracker) Finish(results syncengine.MultipleResult, err error, outcome appcore.OutcomeState, now time.Time) {
+func (t *LiveRunTracker) Finish(results syncengine.MultipleResult, err error, outcome OutcomeState, now time.Time) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.active = false
@@ -673,16 +680,16 @@ func (t *liveRunTracker) Finish(results syncengine.MultipleResult, err error, ou
 		t.results[id] = res
 	}
 	switch outcome {
-	case appcore.OutcomeSucceeded:
-		t.ring.Push(liveEvent{At: now, Level: liveEventInfo, Message: messagef("全部目标同步完成")})
-	case appcore.OutcomeStopped:
-		t.ring.Push(liveEvent{At: now, Level: liveEventWarn, Message: messagef("任务已停止；已完成目标不回滚")})
+	case OutcomeSucceeded:
+		t.ring.Push(LiveEvent{At: now, Level: LiveEventInfo, Message: Messagef("全部目标同步完成")})
+	case OutcomeStopped:
+		t.ring.Push(LiveEvent{At: now, Level: LiveEventWarn, Message: Messagef("任务已停止；已完成目标不回滚")})
 	default:
-		t.ring.Push(liveEvent{At: now, Level: liveEventError, Message: messagef("运行未完成: %s", t.errText)})
+		t.ring.Push(LiveEvent{At: now, Level: LiveEventError, Message: Messagef("运行未完成: %s", t.errText)})
 	}
 }
 
-func (t *liveRunTracker) Snapshot(now time.Time) liveRunSnapshot {
+func (t *LiveRunTracker) Snapshot(now time.Time) LiveRunSnapshot {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
@@ -694,7 +701,7 @@ func (t *liveRunTracker) Snapshot(now time.Time) liveRunSnapshot {
 		elapsed = 0
 	}
 
-	dests := make([]liveDestSnapshot, 0, len(t.destOrder))
+	dests := make([]LiveDestSnapshot, 0, len(t.destOrder))
 	resultsCopy := make(syncengine.MultipleResult, len(t.results))
 	curIdx := 0
 	for idx, id := range t.destOrder {
@@ -708,13 +715,13 @@ func (t *liveRunTracker) Snapshot(now time.Time) liveRunSnapshot {
 		if id == t.currentDestID {
 			curIdx = idx
 		}
-		dests = append(dests, liveDestSnapshot{
+		dests = append(dests, LiveDestSnapshot{
 			ID:         id,
 			Name:       meta.Name,
 			TargetPath: winutil.PathLabel(meta.Path),
 			Strategy:   meta.Strategy,
 			Result:     res,
-			Fraction:   computeProgressFraction(res, t.stopping),
+			Fraction:   ComputeProgressFraction(res, t.stopping),
 		})
 	}
 
@@ -724,7 +731,7 @@ func (t *liveRunTracker) Snapshot(now time.Time) liveRunSnapshot {
 		curName = curRes.Name
 	}
 
-	frac := computeProgressFraction(curRes, t.stopping)
+	frac := ComputeProgressFraction(curRes, t.stopping)
 	hasETA, eta, etaMode, byteRate, stalled := t.eta.estimate(curRes, frac, t.stopping, now)
 	if t.waitingConfirm {
 		etaMode = "paused"
@@ -739,7 +746,7 @@ func (t *liveRunTracker) Snapshot(now time.Time) liveRunSnapshot {
 		stage = "检查目录"
 	}
 
-	return liveRunSnapshot{
+	return LiveRunSnapshot{
 		Active:           t.active,
 		Finished:         t.finished,
 		TaskID:           t.taskID,
@@ -775,7 +782,8 @@ func (t *liveRunTracker) Snapshot(now time.Time) liveRunSnapshot {
 	}
 }
 
-func formatElapsedMMSS(d time.Duration) string {
+// FormatElapsedMMSS formats a run duration as MM:SS or H:MM:SS.
+func FormatElapsedMMSS(d time.Duration) string {
 	if d < 0 {
 		d = 0
 	}
@@ -789,7 +797,8 @@ func formatElapsedMMSS(d time.Duration) string {
 	return fmt.Sprintf("%02d:%02d", m, s)
 }
 
-func formatETADuration(d time.Duration) string {
+// FormatETADuration formats an estimated remaining duration with a leading tilde.
+func FormatETADuration(d time.Duration) string {
 	if d < 0 {
 		d = 0
 	}
@@ -803,7 +812,8 @@ func formatETADuration(d time.Duration) string {
 	return fmt.Sprintf("~%02d:%02d", m, s)
 }
 
-func formatBytesHuman(b int64) string {
+// FormatBytesHuman formats byte counts into human-readable units.
+func FormatBytesHuman(b int64) string {
 	if b < 0 {
 		b = 0
 	}
@@ -825,7 +835,8 @@ func formatBytesHuman(b int64) string {
 	}
 }
 
-func formatRateHuman(bps float64) string {
+// FormatRateHuman formats throughput in bytes per second into human-readable units.
+func FormatRateHuman(bps float64) string {
 	if bps <= 0 {
 		return "0 KB/s"
 	}

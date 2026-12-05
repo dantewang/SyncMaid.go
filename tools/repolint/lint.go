@@ -435,9 +435,9 @@ func checkI18nCatalog(root string, fset *token.FileSet, files []parsedFile) ([]V
 			isMessage := false
 			switch fun := call.Fun.(type) {
 			case *ast.Ident:
-				isMessage = fun.Name == "messagef"
+				isMessage = fun.Name == "messagef" || fun.Name == "Messagef"
 			case *ast.SelectorExpr:
-				isMessage = fun.Sel.Name == "tr"
+				isMessage = fun.Sel.Name == "tr" || fun.Sel.Name == "Messagef"
 			}
 			lit, ok := call.Args[0].(*ast.BasicLit)
 			if !isMessage || !ok || lit.Kind != token.STRING {

@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syncmaid/internal/appcore"
 	"syncmaid/internal/atomicfile"
 	"syncmaid/internal/winutil"
 )
@@ -36,31 +37,20 @@ var messages = func() *i18n.Catalog {
 
 // Presentation messages keep arguments separate from translation keys. User
 // names, paths and diagnostic text never become keys during a language change.
-type localizedMessage struct {
-	key  string
-	args []any
-}
+type localizedMessage = appcore.LocalizedMessage
 
-func messagef(key string, args ...any) localizedMessage { return localizedMessage{key, args} }
-func (m localizedMessage) render(locale string) string {
-	args := append([]any(nil), m.args...)
-	for i, arg := range args {
-		if nested, ok := arg.(localizedMessage); ok {
-			args[i] = nested.render(locale)
-		}
-	}
-	format := messages.Format(locale, m.key, nil)
-	if len(args) == 0 {
-		return format
-	}
-	return fmt.Sprintf(format, args...)
+func messagef(key string, args ...any) localizedMessage { return appcore.Messagef(key, args...) }
+func renderLocalized(m localizedMessage, locale string) string {
+	return m.Render(func(key string) string {
+		return messages.Format(locale, key, nil)
+	})
 }
 
 // These accessors belong to native view/event callbacks, never worker code.
 func (a *application) tr(key string, args ...any) string {
-	return messagef(key, args...).render(a.locale)
+	return renderLocalized(messagef(key, args...), a.locale)
 }
-func (a *application) render(m localizedMessage) string { return m.render(a.locale) }
+func (a *application) render(m localizedMessage) string { return renderLocalized(m, a.locale) }
 
 var languageChoices = []struct{ tag, name string }{
 	{"en", "English"}, {"ja", "日本語"}, {"zh-Hans", "简体中文"}, {"zh-Hant", "繁體中文"},

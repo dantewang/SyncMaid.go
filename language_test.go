@@ -57,7 +57,7 @@ func TestLanguageChangeKeepsDraftAndConfirmation(t *testing.T) {
 	if len(reply) != 0 {
 		t.Fatal("switching language authorized removal")
 	}
-	if got := messagef("确认删除任务「%s」？", "完成").render("en"); got != "Delete task “完成”?" {
+	if got := renderLocalized(messagef("确认删除任务「%s」？", "完成"), "en"); got != "Delete task “完成”?" {
 		t.Fatal(got)
 	}
 }

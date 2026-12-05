@@ -262,7 +262,7 @@ func (a *application) destinationWorkspaceView(c *ui.Context) {
 			ui.Column(c).FillWidth().Padding(14, 16).Gap(10).Children(func() {
 				ui.Column(c).FillWidth().Background(porcelain.Surface).Border(1, porcelain.Border).Padding(14, 16).Gap(8).Children(func() {
 					a.selectedTargetEditor(c, locked)
-					if s.message.key != "" {
+					if s.message.Key != "" {
 						ui.Text(c, a.render(s.message)).FontSize(12).TextColor(porcelain.Danger)
 					}
 				})

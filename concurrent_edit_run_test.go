@@ -67,7 +67,7 @@ func TestEditCascadedTaskWhileDownstreamRuns(t *testing.T) {
 			taskID: idB,
 			cancel: cancelB,
 		},
-		liveSnapshot: liveRunSnapshot{
+		liveSnapshot: appcore.LiveRunSnapshot{
 			Active:   true,
 			TaskID:   idB,
 			TaskName: "DownstreamB",

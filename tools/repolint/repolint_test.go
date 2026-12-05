@@ -175,10 +175,12 @@ func TestI18nCatalogRule(t *testing.T) {
 type app struct{}
 func (app) tr(k string, a ...any) string { return k }
 func messagef(k string, a ...any) string { return k }
+func Messagef(k string, a ...any) string { return k }
 func demo(a app) {
 	_ = a.tr("已有 %s", 1)
 	_ = a.tr("未翻译")
 	_ = messagef("另一个缺失 %d", 2)
+	_ = Messagef("导出的缺失 %s", "x")
 }
 `,
 	})
@@ -197,6 +199,7 @@ func demo(a app) {
 		{"locales/ja.json", `extra translation key "多余"`},
 		{"ui.go", `missing translation key "未翻译"`},
 		{"ui.go", `missing translation key "另一个缺失 %d"`},
+		{"ui.go", `missing translation key "导出的缺失 %s"`},
 	}
 	for _, c := range checks {
 		if !hasRule(vs, c.file, "i18n-catalog", c.msg) {

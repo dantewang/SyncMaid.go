@@ -250,7 +250,7 @@ func (a *application) taskStatusBanners(c *ui.Context) {
 			}
 		})
 	}
-	if a.recoveryNotice.key != "" {
+	if a.recoveryNotice.Key != "" {
 		ui.Text(c, a.render(a.recoveryNotice)).FontSize(13).Padding(6, 16)
 	}
 	if a.importError != nil {
@@ -501,7 +501,7 @@ func (a *application) destinationRowCard(c *ui.Context, t taskconfig.Task, d tas
 	if t.Kind != taskconfig.Moving || isLiveDestRunning {
 		destFrac := -1.0
 		if isLiveDestRunning {
-			destFrac = computeProgressFraction(r, a.liveSnapshot.Stopping || a.run.stopping())
+			destFrac = appcore.ComputeProgressFraction(r, a.liveSnapshot.Stopping || a.run.stopping())
 		}
 		card = card.DrawOver(func(p *ui.Painter, rc ui.Rect) {
 			if t.Kind != taskconfig.Moving {
@@ -643,7 +643,7 @@ func (a *application) globalExecutionBanner(c *ui.Context, width float32) {
 					ui.Text(c, a.tr(string(snap.Origin))).Font("Consolas").FontSize(12).TextColor(porcelain.TextMuted)
 				}
 				ui.Box(c).Grow(1)
-				ui.Text(c, a.tr("已用 %s", formatElapsedMMSS(snap.Elapsed))).Font("Consolas").FontSize(12).TextColor(porcelain.TextMuted)
+				ui.Text(c, a.tr("已用 %s", appcore.FormatElapsedMMSS(snap.Elapsed))).Font("Consolas").FontSize(12).TextColor(porcelain.TextMuted)
 				ui.Text(c, etaText).Font("Consolas").FontSize(12).TextColor(porcelain.Text)
 				drawerLabel := a.tr("详情 ⌄")
 				if a.liveDrawerOpen {
@@ -713,7 +713,7 @@ func (a *application) globalExecutionBanner(c *ui.Context, width float32) {
 	})
 }
 
-func (a *application) bannerETAText(snap liveRunSnapshot, stopping bool) string {
+func (a *application) bannerETAText(snap appcore.LiveRunSnapshot, stopping bool) string {
 	switch {
 	case stopping:
 		return a.tr("正在中止…")
@@ -724,13 +724,13 @@ func (a *application) bannerETAText(snap liveRunSnapshot, stopping bool) string 
 	case !snap.HasETA:
 		return a.tr("正在估算…")
 	case snap.ETAMode == "verify":
-		return a.tr("核对剩余 %s", formatETADuration(snap.ETA))
+		return a.tr("核对剩余 %s", appcore.FormatETADuration(snap.ETA))
 	default:
-		return a.tr("预计剩余 %s", formatETADuration(snap.ETA))
+		return a.tr("预计剩余 %s", appcore.FormatETADuration(snap.ETA))
 	}
 }
 
-func (a *application) bannerDetailLines(snap liveRunSnapshot, stopping bool) (left, right string) {
+func (a *application) bannerDetailLines(snap appcore.LiveRunSnapshot, stopping bool) (left, right string) {
 	if stopping {
 		return a.tr("正在停止并清理临时文件…"), ""
 	}
@@ -744,17 +744,17 @@ func (a *application) bannerDetailLines(snap liveRunSnapshot, stopping bool) (le
 	}
 	switch {
 	case snap.Stage == "扫描源文件夹" || snap.Stage == "扫描目标目录":
-		right = a.tr("已发现 %d 文件 · %d 目录 · %s", p.ScanFiles, p.ScanDirs, formatBytesHuman(p.ScanBytes))
+		right = a.tr("已发现 %d 文件 · %d 目录 · %s", p.ScanFiles, p.ScanDirs, appcore.FormatBytesHuman(p.ScanBytes))
 	case snap.Stage == "校验源文件身份":
 		right = fmt.Sprintf("%d / %d", p.Copied, p.Total)
 	case snap.Stage == "移除多余文件" || snap.Stage == "清理多余空目录":
 		right = a.tr("已移除 %d/%d 文件 · %d/%d 空目录", p.Removed, p.PlannedRemoveFiles, p.RemovedDirs, p.PlannedRemoveDirs)
 	case p.Total > 0:
-		done := destinationDoneFiles(p)
+		done := appcore.DestinationDoneFiles(p)
 		parts := []string{
 			fmt.Sprintf("%d/%d %s", done, p.Total, a.tr("文件")),
-			fmt.Sprintf("%s/%s", formatBytesHuman(p.ProcessedBytes), formatBytesHuman(p.TotalBytes)),
-			formatRateHuman(snap.ByteRateBps),
+			fmt.Sprintf("%s/%s", appcore.FormatBytesHuman(p.ProcessedBytes), appcore.FormatBytesHuman(p.TotalBytes)),
+			appcore.FormatRateHuman(snap.ByteRateBps),
 		}
 		if p.Deferred > 0 {
 			parts = append(parts, a.tr("延迟 %d", p.Deferred))
@@ -767,7 +767,7 @@ func (a *application) bannerDetailLines(snap liveRunSnapshot, stopping bool) (le
 	return left, right
 }
 
-func (a *application) liveDrawerDestinations(c *ui.Context, snap liveRunSnapshot) {
+func (a *application) liveDrawerDestinations(c *ui.Context, snap appcore.LiveRunSnapshot) {
 	ui.Row(c).FillWidth().AlignItems(ui.Center).Padding(6, 12).Background(ribbonSidebarBg).BorderWidth(0, 0, 1, 0).BorderColor(porcelain.Border).Children(func() {
 		ui.Text(c, fmt.Sprintf("%s (%d)", a.tr("目标执行进度"), len(snap.Destinations))).FontSize(12).FontWeight(600).Grow(1)
 	})
@@ -802,7 +802,7 @@ func (a *application) liveDrawerDestinations(c *ui.Context, snap liveRunSnapshot
 	}).Grow(1).Shrink(1).MinHeight(0).FillWidth()
 }
 
-func (a *application) liveDrawerEvents(c *ui.Context, snap liveRunSnapshot) {
+func (a *application) liveDrawerEvents(c *ui.Context, snap appcore.LiveRunSnapshot) {
 	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Padding(5, 12).Background(ribbonSidebarBg).BorderWidth(0, 0, 1, 0).BorderColor(porcelain.Border).Children(func() {
 		ui.Text(c, a.tr("实时活动（内存缓冲）")).FontSize(12).FontWeight(600).Grow(1)
 		porcelainCompactButton(c, a.tr("复制")).Height(22).Padding(0, 8).OnClick(func() {
@@ -820,9 +820,9 @@ func (a *application) liveDrawerEvents(c *ui.Context, snap liveRunSnapshot) {
 			for i := len(snap.Events) - 1; i >= 0; i-- {
 				ev := snap.Events[i]
 				fg := porcelain.Text
-				if ev.Level == liveEventWarn {
+				if ev.Level == appcore.LiveEventWarn {
 					fg = porcelain.Warning
-				} else if ev.Level == liveEventError {
+				} else if ev.Level == appcore.LiveEventError {
 					fg = porcelain.Danger
 				}
 				ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(8).Padding(5, 12).BorderWidth(0, 0, 1, 0).BorderColor(porcelain.Border).Children(func() {

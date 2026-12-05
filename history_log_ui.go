@@ -52,7 +52,7 @@ func (a *application) openHistoryScreen() {
 	a.checkDestinationLogFile()
 }
 
-func liveHistoryRecord(snap liveRunSnapshot) appcore.RunRecord {
+func liveHistoryRecord(snap appcore.LiveRunSnapshot) appcore.RunRecord {
 	goals := make([]appcore.RunGoal, 0, len(snap.Destinations))
 	for _, d := range snap.Destinations {
 		goals = append(goals, appcore.RunGoal{
@@ -348,7 +348,7 @@ func (a *application) historyViewContent(c *ui.Context) {
 										ui.Text(c, r.Started.Local().Format("01-02 15:04:05")).Font("Consolas").FontSize(12).TextColor(porcelain.TextMuted).Grow(1)
 										dur := formatRunDuration(r.Started, r.Ended)
 										if entry.IsLive {
-											dur = formatElapsedMMSS(a.liveSnapshot.Elapsed)
+											dur = appcore.FormatElapsedMMSS(a.liveSnapshot.Elapsed)
 										}
 										originText := a.tr(string(r.Origin))
 										if dur != "" {
@@ -477,7 +477,7 @@ func (a *application) historyLiveProgressPanel(c *ui.Context) {
 	ui.Column(c).FillWidth().Padding(12).Gap(6).Background(ribbonBlueSoft).Border(1, ribbonBlue).Children(func() {
 		ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Children(func() {
 			ui.Text(c, a.tr("实时执行状态")).FontSize(13).FontWeight(600).TextColor(ribbonBlue).Grow(1)
-			ui.Text(c, a.tr("已用 %s", formatElapsedMMSS(snap.Elapsed))).Font("Consolas").FontSize(12).TextColor(porcelain.TextMuted)
+			ui.Text(c, a.tr("已用 %s", appcore.FormatElapsedMMSS(snap.Elapsed))).Font("Consolas").FontSize(12).TextColor(porcelain.TextMuted)
 		})
 		ui.Progress(c, snap.Fraction).Height(6).FillWidth()
 		n := len(snap.Events)
@@ -485,9 +485,9 @@ func (a *application) historyLiveProgressPanel(c *ui.Context) {
 		for i := start; i < n; i++ {
 			ev := snap.Events[i]
 			evColor := porcelain.Text
-			if ev.Level == liveEventWarn {
+			if ev.Level == appcore.LiveEventWarn {
 				evColor = porcelain.Warning
-			} else if ev.Level == liveEventError {
+			} else if ev.Level == appcore.LiveEventError {
 				evColor = porcelain.Danger
 			}
 			ui.Text(c, ev.At.Local().Format("15:04:05")+"  "+a.render(ev.Message)).Font("Consolas").FontSize(12).TextColor(evColor)
@@ -680,7 +680,7 @@ func formatRunDuration(started, ended time.Time) string {
 }
 
 func (a *application) renderLogErrorBlock(c *ui.Context, raw string, color ui.Color) {
-	summaryKey, hintKey := classifySyncError(raw)
+	summaryKey, hintKey := appcore.ClassifySyncError(raw)
 	ui.Text(c, a.tr("原因: ")+a.tr(summaryKey)).FontSize(13).FontWeight(600).TextColor(color)
 	ui.Text(c, a.tr("说明: ")+a.tr(hintKey)).FontSize(12).TextColor(porcelain.TextMuted)
 	ui.Text(c, a.tr("技术详情: ")+raw).Font("Consolas").FontSize(12).TextColor(color)

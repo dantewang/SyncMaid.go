@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"strings"
+	"syncmaid/internal/appcore"
 	"syncmaid/internal/syncengine"
 	"syncmaid/internal/taskconfig"
 	"time"
@@ -297,8 +298,8 @@ func (a *application) destinationStatus(r syncengine.DestinationResult, exists b
 			case p.Stage == "移除多余文件" || p.Stage == "清理多余空目录":
 				return a.tr("%s · %d/%d", a.tr(p.Stage), p.Removed+p.RemovedDirs, p.PlannedRemoveFiles+p.PlannedRemoveDirs)
 			case p.Total > 0:
-				done := destinationDoneFiles(p)
-				return fmt.Sprintf("%s · %d/%d · %s/%s", a.tr(p.Stage), done, p.Total, formatBytesHuman(p.ProcessedBytes), formatBytesHuman(p.TotalBytes))
+				done := appcore.DestinationDoneFiles(p)
+				return fmt.Sprintf("%s · %d/%d · %s/%s", a.tr(p.Stage), done, p.Total, appcore.FormatBytesHuman(p.ProcessedBytes), appcore.FormatBytesHuman(p.TotalBytes))
 			case p.Stage != "":
 				return a.tr(p.Stage)
 			default:
@@ -315,7 +316,7 @@ func (a *application) destinationStatus(r syncengine.DestinationResult, exists b
 			return a.tr(string(r.State)) + " · " + a.tr("查看日志")
 		}
 		if r.Error != "" {
-			summaryKey, _ := classifySyncError(r.Error)
+			summaryKey, _ := appcore.ClassifySyncError(r.Error)
 			return a.tr(string(r.State)) + " · " + a.tr(summaryKey)
 		}
 		return a.tr(string(r.State))

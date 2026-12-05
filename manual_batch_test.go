@@ -52,7 +52,7 @@ func TestBatchOrderGateFailureAndSingleOwner(t *testing.T) {
 	}
 	a.run = activeRun{}
 	a.advanceBatchUsing(start)
-	if len(ran) != 2 || ran[1] != l.Tasks[2].ID || a.results[l.Tasks[1].ID].message.key == "" {
+	if len(ran) != 2 || ran[1] != l.Tasks[2].ID || a.results[l.Tasks[1].ID].message.Key == "" {
 		t.Fatal("failure swallowed or order changed", ran)
 	}
 	a.run = activeRun{}

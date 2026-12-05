@@ -284,7 +284,7 @@ func (a *application) openLegacyData() {
 						return off
 					}
 					message := messagef("关闭到托盘：%s；启动时最小化：%s", state(value.CloseToTray), state(value.StartMinimized))
-					result, dialogErr := e2eDialogMessage(mygo.MessageOptions{Parent: a.window, Title: title, Message: message.render(locale), Detail: detail, Buttons: []string{cancel, ok}, DefaultButton: 0, CancelButton: 0})
+					result, dialogErr := e2eDialogMessage(mygo.MessageOptions{Parent: a.window, Title: title, Message: renderLocalized(message, locale), Detail: detail, Buttons: []string{cancel, ok}, DefaultButton: 0, CancelButton: 0})
 					err = dialogErr
 					if err == nil && result.Button == 1 {
 						settings = &value

@@ -1,8 +1,7 @@
-package main
+package appcore
 
 import (
 	"errors"
-	"syncmaid/internal/appcore"
 	"syncmaid/internal/syncengine"
 	"syncmaid/internal/taskconfig"
 	"testing"
@@ -12,10 +11,10 @@ import (
 func TestLiveEventRingWrapAround(t *testing.T) {
 	var ring liveEventRing
 	for i := 0; i < liveEventRingCapacity+25; i++ {
-		ring.Push(liveEvent{
+		ring.Push(LiveEvent{
 			At:      time.Unix(int64(i), 0),
-			Level:   liveEventInfo,
-			Message: messagef("事件 %d", i),
+			Level:   LiveEventInfo,
+			Message: Messagef("事件 %d", i),
 		})
 	}
 	snap := ring.Snapshot()
@@ -33,13 +32,13 @@ func TestComputeProgressFractionMonotonicAcrossModes(t *testing.T) {
 	// Indeterminate stages return < 0.
 	for _, st := range []string{"", "检查目录", "扫描源文件夹", "扫描目标目录", "准备过滤"} {
 		r := syncengine.DestinationResult{ID: id, State: syncengine.DestinationRunning, Progress: syncengine.TransferProgress{Stage: st}}
-		if frac := computeProgressFraction(r, false); frac >= 0 {
+		if frac := ComputeProgressFraction(r, false); frac >= 0 {
 			t.Fatalf("stage %q frac = %v, want < 0", st, frac)
 		}
 	}
 
 	// Stopping always returns indeterminate.
-	if frac := computeProgressFraction(syncengine.DestinationResult{
+	if frac := ComputeProgressFraction(syncengine.DestinationResult{
 		ID: id, State: syncengine.DestinationRunning,
 		Progress: syncengine.TransferProgress{Stage: "同步中", Total: 10, Copied: 5, TotalBytes: 100, ProcessedBytes: 50},
 	}, true); frac >= 0 {
@@ -55,7 +54,7 @@ func TestComputeProgressFractionMonotonicAcrossModes(t *testing.T) {
 	}
 	prev := 0.0
 	for i, p := range steps {
-		frac := computeProgressFraction(syncengine.DestinationResult{ID: id, State: syncengine.DestinationRunning, Progress: p}, false)
+		frac := ComputeProgressFraction(syncengine.DestinationResult{ID: id, State: syncengine.DestinationRunning, Progress: p}, false)
 		if frac < prev || frac > 1 {
 			t.Fatalf("step %d frac=%v < prev=%v", i, frac, prev)
 		}
@@ -70,14 +69,14 @@ func TestComputeProgressFractionMonotonicAcrossModes(t *testing.T) {
 		ID: id, State: syncengine.DestinationRunning,
 		Progress: syncengine.TransferProgress{Stage: "同步中", PlannedCopyFiles: 2, PlannedCopyBytes: 1000, Bytes: 400, TotalBytes: 5000, ProcessedBytes: 4400},
 	}
-	if got := computeProgressFraction(mirrorCopy, false); got != 0.4 {
+	if got := ComputeProgressFraction(mirrorCopy, false); got != 0.4 {
 		t.Fatalf("mirror copy frac = %v, want 0.4", got)
 	}
 	mirrorClean := syncengine.DestinationResult{
 		ID: id, State: syncengine.DestinationRunning,
 		Progress: syncengine.TransferProgress{Stage: "移除多余文件", PlannedRemoveFiles: 8, PlannedRemoveDirs: 2, Removed: 4, RemovedDirs: 1},
 	}
-	if got := computeProgressFraction(mirrorClean, false); got != 0.5 {
+	if got := ComputeProgressFraction(mirrorClean, false); got != 0.5 {
 		t.Fatalf("mirror clean frac = %v, want 0.5", got)
 	}
 }
@@ -138,7 +137,7 @@ func TestLiveRunTrackerMilestonesAndSnapshot(t *testing.T) {
 		},
 	}
 	t0 := time.Date(2026, 11, 25, 1, 0, 0, 0, time.UTC)
-	tr := newLiveRunTracker(taskID, "Docs", q, false, 2, 4, t0)
+	tr := NewLiveRunTracker(taskID, "Docs", q, false, 2, 4, t0)
 
 	// Pure byte delta within the same running stage is not a milestone.
 	if !tr.UpdateDestination(syncengine.DestinationResult{ID: d1, Name: "LocalD", State: syncengine.DestinationRunning, Progress: syncengine.TransferProgress{Stage: "同步中", SourceFiles: 10, Total: 4, TotalBytes: 400}}) {
@@ -155,9 +154,9 @@ func TestLiveRunTrackerMilestonesAndSnapshot(t *testing.T) {
 	if !snap.Stopping || snap.Stage != "正在停止" || snap.Fraction >= 0 || snap.BatchIndex != 2 || snap.BatchTotal != 4 {
 		t.Fatalf("unexpected stopping snapshot: %+v", snap)
 	}
-	tr.Finish(syncengine.MultipleResult{d1: {ID: d1, Name: "LocalD", State: syncengine.DestinationCanceled}}, errors.New("canceled"), appcore.OutcomeStopped, t0.Add(7*time.Second))
+	tr.Finish(syncengine.MultipleResult{d1: {ID: d1, Name: "LocalD", State: syncengine.DestinationCanceled}}, errors.New("canceled"), OutcomeStopped, t0.Add(7*time.Second))
 	final := tr.Snapshot(t0.Add(8 * time.Second))
-	if final.Active || !final.Finished || final.Outcome != appcore.OutcomeStopped || len(final.Events) < 5 {
+	if final.Active || !final.Finished || final.Outcome != OutcomeStopped || len(final.Events) < 5 {
 		t.Fatalf("unexpected final snapshot: %+v", final)
 	}
 }
