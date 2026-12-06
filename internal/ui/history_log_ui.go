@@ -379,50 +379,56 @@ func (a *application) historyViewContent(c *ui.Context) {
 			r := selected.Record
 			porcelainScroll(c, &a.scrolls.historyDetail, func() {
 				ui.Column(c).FillWidth().Padding(16, 20, 20, 20).Gap(12).Children(func() {
-					// Inverted Pitch-Black Summary NotchCard
+					// Electric Blue Accent Summary NotchCard
 					outcomeBg := a.runOutcomeColor(selected.IsLive, r)
 					outcomeFg := marathonWhite
 					if selected.IsLive {
-						outcomeBg = marathonAccent
-						outcomeFg = marathonBlack
+						outcomeBg = marathonBlack
 					}
-					marathonInvNotchCard(c, func() {
+					kindBg := marathonBlack
+					if r.Kind == taskconfig.Moving {
+						kindBg = ribbonMove
+					}
+					marathonAccentNotchCard(c, func() {
 						ui.Row(c).FillWidth().Wrap().AlignItems(ui.Center).Gap(10).Children(func() {
-							ui.Text(c, r.Name).FontSize(20).FontWeight(700).TextColor(marathonWhite)
+							ui.Text(c, r.Name).FontSize(20).FontWeight(700).TextColor(marathonBlack)
+							marathonBadge(c, string(r.Kind), kindBg, marathonWhite)
 							marathonBadge(c, a.runOutcomeLabel(selected.IsLive, r), outcomeBg, outcomeFg)
 							if selected.DeletedTask {
-								marathonBadge(c, a.tr("已删除"), marathonDarkCtrl, marathonDarkMuted)
+								marathonBadge(c, a.tr("已删除"), marathonDarkCtrl, marathonWhite)
 							}
 						})
 						if r.SourcePath != "" {
-							ui.Text(c, a.tr("源目录: ")+r.SourcePath).Font("Consolas").FontSize(12).TextColor(marathonDarkMuted)
+							ui.Text(c, a.tr("源目录: ")+r.SourcePath).Font("Consolas").FontSize(12).TextColor(marathonDarkCtrl)
 						}
 						if a.historyDetails {
-							ui.Text(c, fmt.Sprintf(a.tr("任务 %s · 运行 %s · %s / %s"), r.TaskID, r.ID, r.Kind, a.tr(string(r.Origin)))).Font("Consolas").FontSize(12).TextColor(marathonDarkMuted)
+							ui.Text(c, fmt.Sprintf(a.tr("任务 %s · 运行 %s · %s / %s"), r.TaskID, r.ID, r.Kind, a.tr(string(r.Origin)))).Font("Consolas").FontSize(12).TextColor(marathonDarkCtrl)
 						}
 						ui.Row(c).FillWidth().Wrap().Gap(14).Children(func() {
-							ui.Text(c, a.tr("开始: ")+r.Started.Local().Format("2006-01-02 15:04:05 MST")).Font("Consolas").FontSize(12).TextColor(marathonWhite)
+							ui.Text(c, a.tr("开始: ")+r.Started.Local().Format("2006-01-02 15:04:05 MST")).Font("Consolas").FontSize(12).FontWeight(700).TextColor(marathonBlack)
 							if !r.Ended.IsZero() {
 								endedText := a.tr("结束: ") + r.Ended.Local().Format("2006-01-02 15:04:05 MST")
 								if dur := formatRunDuration(r.Started, r.Ended); dur != "" {
 									endedText += " (" + dur + ")"
 								}
-								ui.Text(c, endedText).Font("Consolas").FontSize(12).TextColor(marathonDarkMuted)
+								ui.Text(c, endedText).Font("Consolas").FontSize(12).TextColor(marathonDarkCtrl)
 							}
 						})
 						if r.Ended.IsZero() && !selected.IsLive {
-							ui.Text(c, a.tr("未记录结束；可能已有文件操作，请核对，不能视作成功或未执行。")).FontSize(12).TextColor(porcelain.Warning)
+							ui.Box(c).Background(marathonBlack).Padding(2, 8).Children(func() {
+								ui.Text(c, a.tr("未记录结束；可能已有文件操作，请核对，不能视作成功或未执行。")).FontSize(12).TextColor(porcelain.Warning)
+							})
 						}
 					}, func() {
-						marathonDarkToggle(c, a.tr("诊断详情"), a.historyDetails).OnClick(func() { a.historyDetails = !a.historyDetails })
+						marathonAccentToggle(c, a.tr("诊断详情"), a.historyDetails).OnClick(func() { a.historyDetails = !a.historyDetails })
 						if a.historyTaskFilter == "" && r.TaskID != "" {
 							taskID := r.TaskID
-							marathonDarkButton(c, a.tr("仅看此任务")).OnClick(func() {
+							marathonAccentButton(c, a.tr("仅看此任务")).OnClick(func() {
 								a.historyTaskFilter = taskID
 								a.historyHighlightDest = ""
 							})
 						}
-						marathonDarkButton(c, a.tr("刷新")).Disabled(a.logReading).OnClick(a.refreshDestinationLog)
+						marathonAccentButton(c, a.tr("刷新")).Disabled(a.logReading).OnClick(a.refreshDestinationLog)
 					}, a.tr("打开日志文件"), false, !a.logFileAvailable || a.logReading, func() {
 						a.openDestinationLogFile(mygo.Shell.OpenPath)
 					})

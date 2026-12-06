@@ -316,24 +316,25 @@ func (a *application) selectedTaskDetailView(c *ui.Context, t taskconfig.Task, w
 	status, healthColor := a.taskHealth(t)
 	result := a.results[id]
 	kindTag := "SYNC"
-	kindColor := ribbonBlue
 	if t.Kind == taskconfig.Moving {
 		kindTag = "MOVE"
-		kindColor = ribbonMove
 	}
 
 	editingDest := a.cards.editor && a.cards.destinations && a.manual.id == id
 
 	centerCol := func() {
 		renderHero := func() {
-			heroStatusColor := marathonDarkMuted
-			if healthColor == porcelain.Danger || healthColor == porcelain.Warning {
-				heroStatusColor = healthColor
-			} else if healthColor == ribbonBlue {
-				heroStatusColor = marathonAccent
-			} else if healthColor == porcelain.Text {
-				heroStatusColor = ribbonSuccess
+			pillBg := marathonBlack
+			if healthColor == porcelain.Danger {
+				pillBg = marathonMirror
+			} else if healthColor == porcelain.Warning {
+				pillBg = porcelain.Warning
 			}
+			heroKindBg := marathonBlack
+			if t.Kind == taskconfig.Moving {
+				heroKindBg = ribbonMove
+			}
+
 			ctaLabel := "▶ " + a.tr("运行")
 			ctaDanger := false
 			ctaDisabled := !a.canStartRun() || len(t.Destinations) == 0
@@ -345,34 +346,38 @@ func (a *application) selectedTaskDetailView(c *ui.Context, t taskconfig.Task, w
 				onCTA = a.stopManual
 			}
 
-			marathonInvNotchCard(c, func() {
+			marathonAccentNotchCard(c, func() {
 				ui.Row(c).FillWidth().Wrap().AlignItems(ui.Center).Gap(10).Children(func() {
-					ui.Text(c, t.Name).FontSize(20).FontWeight(700).TextColor(marathonWhite).SingleLine().Ellipsis("…").Tooltip(t.Name)
-					marathonBadge(c, kindTag, kindColor, marathonWhite)
+					ui.Text(c, t.Name).FontSize(20).FontWeight(700).TextColor(marathonBlack).SingleLine().Ellipsis("…").Tooltip(t.Name)
+					marathonBadge(c, kindTag, heroKindBg, marathonWhite)
 					if parent, hasParent := a.findCascadeParent(t); hasParent {
 						parentID := parent.ID
 						ui.ButtonBase(c).Role(ui.RoleLink).Label("↳ " + a.tr("接力自 %s", parent.Name)).Background(ui.Transparent).Children(func() {
-							ui.Text(c, "↳ "+a.tr("接力自 %s", parent.Name)).FontSize(12).TextColor(marathonAccent)
+							ui.Text(c, "↳ "+a.tr("接力自 %s", parent.Name)).FontSize(12).FontWeight(700).Underline().TextColor(marathonBlack)
 						}).Disabled(!a.canSwitchTask()).OnClick(func() { a.selectManual(parentID) })
 					}
-				})
-				ui.Text(c, t.SourcePath).Font("Consolas").FontSize(13).TextColor(marathonDarkMuted).FillWidth().SingleLine().Ellipsis("…").Tooltip(t.SourcePath)
-				ui.Row(c).FillWidth().Wrap().AlignItems(ui.Center).Gap(8).Children(func() {
-					ui.Text(c, a.taskTriggerText(t)).FontSize(12).TextColor(marathonDarkMuted)
-					ui.Text(c, "·").FontSize(12).TextColor(marathonDarkMuted)
-					ui.Text(c, status).FontSize(12).FontWeight(600).TextColor(heroStatusColor)
+					ui.Box(c).Grow(1)
+					pillText := a.taskTriggerText(t) + " · " + status
 					if w := a.watches[id]; w != nil && w.ticket.phase == watchFailed {
-						ui.Text(c, "· "+a.tr("触发器异常")).FontSize(12).TextColor(porcelain.Warning).Tooltip(a.render(w.status))
+						pillText += " · " + a.tr("触发器异常")
+					}
+					statusPill := marathonBadge(c, pillText, pillBg, marathonWhite)
+					if w := a.watches[id]; w != nil && w.ticket.phase == watchFailed {
+						statusPill.Tooltip(a.render(w.status))
 					}
 				})
+				ui.Text(c, t.SourcePath).Font("Consolas").FontSize(13).TextColor(marathonDarkCtrl).FillWidth().SingleLine().Ellipsis("…").Tooltip(t.SourcePath)
 			}, func() {
-				marathonDarkButton(c, a.tr("编辑任务")).Disabled(!a.canEditTask(id)).OnClick(func() { a.editCard(id, "") })
-				marathonDarkToggle(c, a.tr("源预览"), a.sourcePreview.open).Disabled(!a.canEditTask(id) && !a.sourcePreview.open && !(editingDest && !a.configBusy())).OnClick(func() {
+				marathonAccentButton(c, a.tr("编辑任务")).Disabled(!a.canEditTask(id)).OnClick(func() { a.editCard(id, "") })
+				marathonAccentToggle(c, a.tr("源预览"), a.sourcePreview.open).Disabled(!a.canEditTask(id) && !a.sourcePreview.open && !(editingDest && !a.configBusy())).OnClick(func() {
 					if a.manual.id != id && a.canSwitchTask() {
 						a.selectManual(id)
 					}
 					a.sourcePreview.open = !a.sourcePreview.open
 				})
+				marathonAccentButton(c, "+ "+a.tr("添加目标")).Disabled(!a.canEditTask(id)).OnClick(func() { a.openAddDestination(id) })
+				ui.Box(c).Grow(1)
+				ui.Text(c, fmt.Sprintf("%s (%d)", a.tr("目标"), len(t.Destinations))).Font("Consolas").FontSize(12).FontWeight(700).TextColor(marathonDarkCtrl).SingleLine()
 			}, ctaLabel, ctaDanger, ctaDisabled, onCTA)
 
 			// Unconfirmed regex / request issue strip
@@ -398,12 +403,8 @@ func (a *application) selectedTaskDetailView(c *ui.Context, t taskconfig.Task, w
 		}
 
 		porcelainScroll(c, &a.scrolls.taskDetail, func() {
-			ui.Column(c).FillWidth().Padding(16, 20, 20, 20).Gap(12).Children(func() {
+			ui.Column(c).FillWidth().Padding(16, 20, 20, 20).Gap(14).Children(func() {
 				renderHero()
-				ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Padding(4, 0, 0, 0).Children(func() {
-					ui.Text(c, fmt.Sprintf("%s (%d)", a.tr("目标"), len(t.Destinations))).FontSize(13).FontWeight(700).TextColor(porcelain.TextMuted).Grow(1)
-					porcelainButton(c, "+ "+a.tr("添加目标")).Disabled(!a.canEditTask(id)).OnClick(func() { a.openAddDestination(id) })
-				})
 				if len(t.Destinations) == 0 {
 					ui.Column(c).FillWidth().Padding(28, 16).AlignItems(ui.Center).Gap(10).Background(marathonSoft).Border(1, porcelain.Border).Children(func() {
 						if maidAvatar != nil {
@@ -525,8 +526,8 @@ func (a *application) destinationRowCard(c *ui.Context, t taskconfig.Task, d tas
 	})
 	card.Children(func() {
 		if t.Kind == taskconfig.Moving {
-			ui.Column(c).Width(24).AlignItems(ui.Center).Padding(2, 0).Children(func() {
-				ui.Text(c, fmt.Sprintf("%02d", idx+1)).Font("Consolas").FontSize(14).FontWeight(700).TextColor(ribbonMove)
+			ui.Column(c).Size(28, 28).Background(marathonBlack).AlignItems(ui.Center).Justify(ui.Center).Shrink(0).Children(func() {
+				ui.Text(c, fmt.Sprintf("%02d", idx+1)).Font("Consolas").FontSize(12).FontWeight(700).TextColor(marathonWhite)
 			})
 		}
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(4).Children(func() {
@@ -572,7 +573,7 @@ func (a *application) destinationRowCard(c *ui.Context, t taskconfig.Task, d tas
 				porcelainCompactButton(c, "↓").Padding(0, 8).Tooltip(a.tr("下移")).Disabled(!a.canEditTask(id) || !canDown).OnClick(func() { a.reorderSavedDestination(id, did, 1) })
 			}
 			porcelainCompactButton(c, a.tr("编辑")).Tooltip(a.tr("编辑目标") + " " + d.Name).Disabled(!a.canEditTask(id)).OnClick(func() { a.editCard(id, did) })
-			porcelainCompactButton(c, a.tr("删除")).Tooltip(a.tr("移除目标（仅配置）") + " " + d.Name).Disabled(!a.canEditTask(id)).OnClick(func() { a.deleteSavedDestination(id, did) })
+			marathonCompactDangerButton(c, a.tr("删除")).Tooltip(a.tr("移除目标（仅配置）") + " " + d.Name).Disabled(!a.canEditTask(id)).OnClick(func() { a.deleteSavedDestination(id, did) })
 		})
 	})
 }

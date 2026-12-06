@@ -252,16 +252,14 @@ func (a *application) destinationWorkspaceView(c *ui.Context) {
 
 	ui.Column(c).Grow(1).Shrink(1).MinHeight(0).FillWidth().Padding(0, 20, 16, 20).Children(func() {
 		ui.Column(c).Grow(1).Shrink(1).MinHeight(0).FillWidth().Background(marathonWhite).Border(1, porcelain.Border).Gap(0).Children(func() {
-			// Breadcrumb Header Strip (Soft gray bar with 4px Electric Blue left accent, aligned with Hero card)
-			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(10).Padding(10, 16, 10, 20).Background(marathonSoft).BorderWidth(0, 0, 1, 0).BorderColor(porcelain.Border).DrawOver(func(p *ui.Painter, r ui.Rect) {
-				p.Fill(ui.Rect{X: r.X, Y: r.Y, W: 4, H: r.H}, marathonAccent, 0)
-			}).Children(func() {
-				porcelainCompactButton(c, "← "+a.tr("返回目标列表")).Disabled(s.busy()).OnClick(func() {
+			// Breadcrumb Header Strip (Pitch-Black bar matching prototype renderInlineDestinationEditor)
+			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(10).Padding(10, 20).Background(marathonBlack).Children(func() {
+				marathonDarkButton(c, "← "+a.tr("返回目标列表")).Disabled(s.busy()).OnClick(func() {
 					a.cancelDestination(s.targetID)
 					a.closeTaskEditor()
 				})
 				destTitle := strings.TrimSpace(s.targetName)
-				ui.Text(c, destTitle).FontSize(14).FontWeight(700).TextColor(marathonBlack).Grow(1).Shrink(1).MinWidth(0).SingleLine().Ellipsis("…")
+				ui.Text(c, destTitle).FontSize(14).FontWeight(700).TextColor(marathonWhite).Grow(1).Shrink(1).MinWidth(0).SingleLine().Ellipsis("…")
 				marathonBadge(c, strategyLabel, strategyColor, marathonWhite)
 			})
 

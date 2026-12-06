@@ -315,11 +315,10 @@ func (a *application) topologyView(c *ui.Context) {
 			backBtn := ui.ButtonBase(c).Label(backLabel).Radius(0).MinWidth(164).FillHeight().Padding(0, 22)
 			bg, fg, border := marathonBlack, marathonWhite, marathonBlack
 			if backBtn.Hovered() || backBtn.Pressed() {
-				bg = marathonDarkCtrl
 				fg = marathonAccent
 				border = marathonWhite
 			}
-			backBtn.Border(2, border).Background(bg).TextColor(fg).Children(func() {
+			backBtn.Border(3, border).Background(bg).TextColor(fg).Children(func() {
 				ui.Text(c, backLabel).Font("Consolas").FontSize(14).FontWeight(700).TextColor(fg)
 			}).OnClick(func() {
 				a.topologyOpen = false
