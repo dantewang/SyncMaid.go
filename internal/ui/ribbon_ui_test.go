@@ -343,3 +343,76 @@ func TestEmbeddedDestinationWorkspaceAndPreviewLinkage(t *testing.T) {
 		t.Fatalf("expected back button to close workspace and discard edits: editor=%t dirty=%t", a.cards.editor, a.manual.dirty)
 	}
 }
+
+func rectsOverlap(a, b ui.Rect) bool {
+	return a.X < b.X+b.W && b.X < a.X+a.W && a.Y < b.Y+b.H && b.Y < a.Y+a.H
+}
+
+func TestTaskHeroNotchCardDoesNotOverlapWhenSourcePreviewOpen(t *testing.T) {
+	cron := "1 * * * *"
+	taskID := taskconfig.ID("task-eagle")
+	destID := taskconfig.ID("dest-nas")
+	task := taskconfig.Task{
+		ID:         taskID,
+		Name:       "Eagle",
+		Kind:       taskconfig.Sync,
+		SourcePath: `G:\EagleRes\`,
+		Trigger:    taskconfig.Trigger{Kind: "scheduled", CronExpression: &cron},
+		Destinations: []taskconfig.Destination{{
+			ID:       destID,
+			Name:     "NAS",
+			Strategy: taskconfig.AddOnly,
+			Target:   taskconfig.Target{Kind: "folder", Path: `D:\Target\Eagle`},
+			Filters:  syncengine.AllFileRules(),
+		}},
+	}
+
+	assertHeroNoOverlap := func(name string, w, h int, editDest bool) {
+		t.Helper()
+		a := &application{
+			locale: "zh-Hans",
+			tasks:  &appcore.SavedTaskLibrary{Tasks: []taskconfig.Task{task}},
+		}
+		a.manual.onEdit = a.manualEdited
+		if editDest {
+			a.editCard(taskID, destID)
+		} else {
+			a.selectManual(taskID)
+			a.sourcePreview.open = true
+		}
+
+		tt := ui.NewTester(a.manualView, w, h)
+		ctaRect, ok := tt.Find("▶ " + a.tr("运行"))
+		if !ok {
+			t.Fatalf("%s: CTA button not found", name)
+		}
+
+		leftLabels := []string{
+			a.tr("编辑任务"),
+			a.tr("源预览"),
+			"+ " + a.tr("添加目标"),
+		}
+		leftRects := make([]ui.Rect, 0, len(leftLabels))
+		for _, label := range leftLabels {
+			r, found := tt.Find(label)
+			if !found {
+				t.Fatalf("%s: left-footer button %q not found", name, label)
+			}
+			if r.X+r.W > ctaRect.X+0.5 {
+				t.Fatalf("%s: %q (%+v) overflows CTA (%+v)", name, label, r, ctaRect)
+			}
+			leftRects = append(leftRects, r)
+		}
+		for i := 0; i < len(leftRects); i++ {
+			for j := i + 1; j < len(leftRects); j++ {
+				if rectsOverlap(leftRects[i], leftRects[j]) {
+					t.Fatalf("%s: left-footer buttons %q (%+v) and %q (%+v) overlap", name, leftLabels[i], leftRects[i], leftLabels[j], leftRects[j])
+				}
+			}
+		}
+	}
+
+	assertHeroNoOverlap("narrow-960-preview", 960, 720, false)
+	assertHeroNoOverlap("narrow-960-preview-edit", 960, 720, true)
+	assertHeroNoOverlap("wide-1280-preview", 1280, 720, false)
+}
