@@ -34,14 +34,14 @@ func (a *application) settingsView(c *ui.Context) {
 					marathonDarkNotchCard(c, func() {
 						porcelainSection(c, a.tr("常规"), func() {
 							porcelainSettingRow(c, a.tr("界面语言"), func() {
-								ui.Row(c).Gap(0).Wrap().Shrink(1).MinWidth(0).Children(func() {
+								marathonSegmentedTrack(c, func() {
 									porcelainSegment(c, a.tr("系统默认"), a.languagePreference == "").Disabled(a.languageBusy || a.manual.phase == manualLoading).OnClick(func() { a.changeLanguage("") })
 									for _, i := range []int{0, 2, 3, 1} {
 										choice := languageChoices[i]
 										tag := choice.tag
 										porcelainSegment(c, choice.name, a.languagePreference == tag).Disabled(a.languageBusy || a.manual.phase == manualLoading).OnClick(func() { a.changeLanguage(tag) })
 									}
-								})
+								}).Wrap().Shrink(1).MinWidth(0)
 							})
 							if a.languageBusy {
 								ui.Text(c, a.tr("正在保存语言…")).FontSize(12)

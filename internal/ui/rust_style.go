@@ -72,19 +72,33 @@ func paintRibbonStripe(e ui.Element) ui.Element {
 }
 
 func porcelainChoice(c *ui.Context, glyph, title, body string, selected, disabled bool, choose func()) ui.Element {
-	e := ui.ButtonBase(c).Label(title).FillWidth().Justify(ui.Start).Gap(12).Padding(8, 12).MinHeight(58).Disabled(disabled)
+	e := ui.ButtonBase(c).Label(title).FillWidth().Justify(ui.Start).Gap(10).Padding(10, 14, 10, 16).MinHeight(58).Disabled(disabled)
 	bg, border := porcelain.Surface, porcelain.Border
 	if selected {
 		bg, border = marathonAccentTint, marathonBlack
 	} else if e.Pressed() {
 		bg = porcelain.SurfacePressed
 	} else if e.Hovered() {
-		bg = porcelain.SurfaceHover
+		bg, border = marathonSoft, marathonBlack
 	}
-	return e.Border(1, border).Background(bg).Children(func() {
-		ui.Icon(c, porcelainGlyphs[glyph]).Size(20, 20)
+	e = e.Border(1, border).Background(bg)
+	if selected {
+		e = e.DrawOver(func(p *ui.Painter, r ui.Rect) {
+			p.Fill(ui.Rect{X: r.X, Y: r.Y, W: 4, H: r.H}, marathonAccent, 0)
+		})
+	}
+	return e.Children(func() {
+		radio := ui.Column(c).Size(14, 14).AlignItems(ui.Center).Justify(ui.Center).Shrink(0)
+		if selected {
+			radio.Border(1.5, marathonBlack).Background(marathonAccent).Children(func() {
+				ui.Box(c).Size(6, 6).Background(marathonBlack)
+			})
+		} else {
+			radio.Border(1.5, porcelain.Border).Background(marathonWhite)
+		}
+		ui.Icon(c, porcelainGlyphs[glyph]).Size(18, 18).Shrink(0)
 		ui.Column(c).Grow(1).Shrink(1).Gap(2).Children(func() {
-			ui.Text(c, title).FontSize(14).FontWeight(600)
+			ui.Text(c, title).FontSize(14).FontWeight(700)
 			ui.Text(c, body).FontSize(12).TextColor(porcelain.TextMuted)
 		})
 	}).OnClick(choose)
@@ -103,35 +117,22 @@ func porcelainButton(c *ui.Context, text string) ui.Element {
 	return b.Border(1, border).Background(bg)
 }
 
-func porcelainPrimaryButton(c *ui.Context, text string) ui.Element {
-	b := ui.ButtonBase(c).Label(text).Radius(0).Padding(5, 12).TextColor(marathonBlack).Children(func() {
-		ui.Text(c, text).FontSize(14).FontWeight(600).TextColor(marathonBlack)
-	})
-	bg := marathonAccent
-	if b.Pressed() {
-		bg = marathonAccentPressed
-	} else if b.Hovered() {
-		bg = marathonAccentHover
-	}
-	return b.Border(1, bg).Background(bg)
-}
-
 func ribbonInkButton(c *ui.Context, text string) ui.Element {
-	b := ui.ButtonBase(c).Label(text).Radius(0).Padding(5, 12)
-	bg, border, fg := marathonBlack, marathonBlack, marathonWhite
+	b := ui.ButtonBase(c).Label(text).Radius(0).Padding(6, 13)
+	bg, fg := marathonBlack, marathonWhite
 	if b.Pressed() {
-		bg, border, fg = marathonAccentPressed, marathonBlack, marathonBlack
+		bg, fg = marathonAccentPressed, marathonBlack
 	} else if b.Hovered() {
-		bg, border, fg = marathonAccent, marathonBlack, marathonBlack
+		bg, fg = marathonAccent, marathonBlack
 	}
-	return b.Border(1, border).Background(bg).TextColor(fg).Children(func() {
+	return b.Background(bg).TextColor(fg).Children(func() {
 		ui.Text(c, text).FontSize(14).FontWeight(600).TextColor(fg)
 	})
 }
 
 func porcelainCompactButton(c *ui.Context, text string) ui.Element {
-	b := ui.ButtonBase(c).Label(text).Radius(0).Height(28).Padding(0, 10).TextColor(porcelain.Text).Children(func() {
-		ui.Text(c, text).FontSize(12)
+	b := ui.ButtonBase(c).Label(text).Radius(0).Height(26).Padding(0, 9).TextColor(porcelain.Text).Children(func() {
+		ui.Text(c, text).FontSize(12).FontWeight(600)
 	})
 	bg, border := porcelain.Surface, porcelain.Border
 	if b.Pressed() {
@@ -155,28 +156,74 @@ func ribbonDangerButton(c *ui.Context, text string) ui.Element {
 	})
 }
 
-func porcelainSegment(c *ui.Context, text string, selected bool, glyph ...string) ui.Element {
-	b := ui.ButtonBase(c).Label(text).Selected(selected).Gap(6).Padding(5, 10)
-	bg, border, fg := porcelain.Surface, porcelain.Border, porcelain.TextMuted
-	if selected {
-		bg, border, fg = marathonAccentTint, marathonBlack, marathonBlack
-	} else if b.Pressed() {
-		bg, fg = porcelain.SurfacePressed, porcelain.Text
+func marathonSolidDangerButton(c *ui.Context, text string) ui.Element {
+	b := ui.ButtonBase(c).Label(text).Radius(0).Height(28).Padding(0, 12)
+	bg := marathonMirror
+	if b.Pressed() {
+		bg = rgb(0xC91454)
 	} else if b.Hovered() {
-		bg, fg = porcelain.SurfaceHover, porcelain.Text
+		bg = rgb(0xFF4285)
 	}
-	return b.Border(1, border).Background(bg).TextColor(fg).Children(func() {
-		if len(glyph) > 0 && porcelainGlyphs[glyph[0]] != nil {
-			ui.Icon(c, porcelainGlyphs[glyph[0]]).Size(15, 15)
-		}
-		ui.Text(c, text).FontSize(13).TextColor(fg)
+	return b.Background(bg).TextColor(marathonWhite).Children(func() {
+		ui.Text(c, text).Font("Consolas").FontSize(12).FontWeight(700).TextColor(marathonWhite)
 	})
+}
+
+// marathonSegmentedTrack wraps multi-choice options in a single recessed #ECEEE8 track.
+func marathonSegmentedTrack(c *ui.Context, body func()) ui.Element {
+	return ui.Row(c).Background(marathonLightCtrl).Border(1, porcelain.Border).Padding(2).Gap(2).AlignItems(ui.Center).Children(body)
+}
+
+func segmentItem(c *ui.Context, text string, selected bool, height float32, padH, fontSize float32, glyph ...string) ui.Element {
+	b := ui.ButtonBase(c).Label(text).Selected(selected).Radius(0).Height(height).Padding(0, padH).Gap(5)
+	bg, fg := ui.Transparent, porcelain.TextMuted
+	weight := 600
+	if selected {
+		bg, fg = marathonWhite, marathonBlack
+		weight = 700
+	} else if b.Pressed() {
+		bg, fg = marathonLightHover, marathonBlack
+	} else if b.Hovered() {
+		bg, fg = ui.Color{R: 255, G: 255, B: 255, A: 150}, marathonBlack
+	}
+	el := b.Background(bg).TextColor(fg).Children(func() {
+		if len(glyph) > 0 && porcelainGlyphs[glyph[0]] != nil {
+			ui.Icon(c, porcelainGlyphs[glyph[0]]).Size(14, 14)
+		}
+		ui.Text(c, text).FontSize(fontSize).FontWeight(weight).TextColor(fg)
+	})
+	if selected {
+		el = el.DrawOver(func(p *ui.Painter, r ui.Rect) {
+			p.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - 3, W: r.W, H: 3}, marathonAccent, 0)
+		})
+	}
+	return el
+}
+
+func porcelainSegment(c *ui.Context, text string, selected bool, glyph ...string) ui.Element {
+	return segmentItem(c, text, selected, 30, 11, 13, glyph...)
+}
+
+func porcelainCompactSegment(c *ui.Context, text string, selected bool) ui.Element {
+	return segmentItem(c, text, selected, 24, 8, 12)
 }
 
 func marathonBadge(c *ui.Context, text string, bg, fg ui.Color) ui.Element {
 	return ui.Box(c).Background(bg).Padding(2, 7).Shrink(0).Children(func() {
 		ui.Text(c, text).Font("Consolas").FontSize(11).FontWeight(700).TextColor(fg).SingleLine()
 	})
+}
+
+func marathonIndicatorDot(c *ui.Context, on bool, offBorder, onFill, onBorder ui.Color) {
+	dot := ui.Box(c).Size(8, 8).Shrink(0)
+	if on {
+		dot = dot.Background(onFill)
+		if onBorder.A > 0 {
+			dot = dot.Border(1, onBorder)
+		}
+	} else {
+		dot = dot.Background(ui.Transparent).Border(1.5, offBorder)
+	}
 }
 
 func marathonDarkButton(c *ui.Context, text string) ui.Element {
@@ -192,19 +239,75 @@ func marathonDarkButton(c *ui.Context, text string) ui.Element {
 	})
 }
 
-func marathonDarkToggle(c *ui.Context, text string, active bool) ui.Element {
-	if !active {
-		return marathonDarkButton(c, text)
-	}
-	b := ui.ButtonBase(c).Label(text).Radius(0).Height(30).Padding(0, 12)
-	bg, border, fg := marathonAccent, marathonAccent, marathonBlack
+func marathonDarkIconButton(c *ui.Context, glyphText, label string) ui.Element {
+	b := ui.ButtonBase(c).Padding(0).Radius(0).Size(28, 28).Label(label).Tooltip(label).Shrink(0)
+	bg, border, fg := marathonDarkCtrl, marathonBlackLine, marathonWhite
 	if b.Pressed() {
-		bg, border = marathonAccentPressed, marathonAccentPressed
+		bg, border = marathonBlack2, marathonAccent
 	} else if b.Hovered() {
-		bg, border = marathonAccentHover, marathonAccentHover
+		bg, border, fg = marathonDarkHover, marathonAccent, marathonAccent
 	}
 	return b.Border(1, border).Background(bg).TextColor(fg).Children(func() {
-		ui.Text(c, text).FontSize(12).FontWeight(700).TextColor(fg)
+		ui.Text(c, glyphText).Font("Consolas").FontSize(16).FontWeight(700).TextColor(fg)
+	})
+}
+
+func marathonDarkToggle(c *ui.Context, text string, active bool) ui.Element {
+	b := ui.ButtonBase(c).Label(text).Selected(active).Radius(0).Height(30).Padding(0, 10).Gap(7)
+	bg, border, fg := marathonBlack2, marathonBlackLine, marathonDarkMuted
+	weight := 600
+	if active {
+		bg, border, fg = marathonAccent, marathonAccent, marathonBlack
+		weight = 700
+		if b.Hovered() {
+			bg, border = marathonAccentHover, marathonAccentHover
+		} else if b.Pressed() {
+			bg, border = marathonAccentPressed, marathonAccentPressed
+		}
+	} else if b.Pressed() {
+		bg, border, fg = marathonDarkCtrl, marathonAccent, marathonWhite
+	} else if b.Hovered() {
+		bg, border, fg = marathonDarkHover, marathonAccent, marathonWhite
+	}
+	return b.Border(1, border).Background(bg).TextColor(fg).Children(func() {
+		marathonIndicatorDot(c, active, fg, marathonBlack, ui.Transparent)
+		ui.Text(c, text).FontSize(12).FontWeight(weight).TextColor(fg)
+	})
+}
+
+func marathonLightToggle(c *ui.Context, text string, active bool) ui.Element {
+	b := ui.ButtonBase(c).Label(text).Selected(active).Radius(0).Height(28).Padding(0, 9).Gap(6)
+	bg, border, fg := marathonSoft, porcelain.Border, porcelain.TextMuted
+	weight := 600
+	if active {
+		bg, border, fg = marathonAccentTint, marathonBlack, marathonBlack
+		weight = 700
+	} else if b.Pressed() {
+		bg, border, fg = marathonLightHover, marathonBlack, marathonBlack
+	} else if b.Hovered() {
+		bg, border, fg = marathonLightCtrl, marathonBlack, marathonBlack
+	}
+	return b.Border(1, border).Background(bg).TextColor(fg).Children(func() {
+		marathonIndicatorDot(c, active, fg, marathonAccent, marathonBlack)
+		ui.Text(c, text).FontSize(12).FontWeight(weight).TextColor(fg)
+	})
+}
+
+func marathonDangerToggle(c *ui.Context, text string, active bool) ui.Element {
+	b := ui.ButtonBase(c).Label(text).Selected(active).Radius(0).Height(26).Padding(0, 8).Gap(6)
+	bg, border, fg := marathonSoft, porcelain.Border, porcelain.TextMuted
+	weight := 600
+	if active {
+		bg, border, fg = marathonInterceptTint, marathonMirror, marathonMirror
+		weight = 700
+	} else if b.Pressed() {
+		bg, border, fg = marathonLightHover, marathonBlack, marathonBlack
+	} else if b.Hovered() {
+		bg, border, fg = marathonLightCtrl, marathonBlack, marathonBlack
+	}
+	return b.Border(1, border).Background(bg).TextColor(fg).Children(func() {
+		marathonIndicatorDot(c, active, fg, marathonMirror, marathonMirror)
+		ui.Text(c, text).FontSize(12).FontWeight(weight).TextColor(fg)
 	})
 }
 
@@ -347,12 +450,6 @@ func porcelainSwitch(c *ui.Context, on *bool) ui.Element {
 
 func porcelainIcon(c *ui.Context, glyph, label string) ui.Element {
 	return ui.Button(c, "").Padding(0).Radius(0).Size(24, 24).Label(label).Tooltip(label).Shrink(0).Background(porcelain.Surface).Border(1, porcelain.Border).Children(func() {
-		ui.Icon(c, porcelainGlyphs[glyph]).Size(15, 15)
-	})
-}
-
-func porcelainPrimaryIcon(c *ui.Context, glyph, label string) ui.Element {
-	return ui.PrimaryButton(c, "").Padding(0).Radius(0).Size(24, 24).Label(label).Tooltip(label).Shrink(0).Children(func() {
 		ui.Icon(c, porcelainGlyphs[glyph]).Size(15, 15)
 	})
 }

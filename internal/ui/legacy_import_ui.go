@@ -108,8 +108,8 @@ func (a *application) importView(c *ui.Context) {
 				ui.Text(c, a.tr("保存失败或结果待核对，预览保留。取消后重新载入任务库，勿重复提交：")+a.importError.Error())
 			}
 			ui.Row(c).Gap(8).Children(func() {
-				ui.Button(c, a.tr("取消导入")).Disabled(a.manual.phase != manualImporting).OnClick(a.cancelImport)
-				ui.Button(c, a.tr("确认追加并设为手动")).Disabled(a.manual.phase != manualImporting || a.taskError != nil).OnClick(a.confirmImport)
+				porcelainButton(c, a.tr("取消导入")).Disabled(a.manual.phase != manualImporting).OnClick(a.cancelImport)
+				ribbonInkButton(c, a.tr("确认追加并设为手动")).Disabled(a.manual.phase != manualImporting || a.taskError != nil).OnClick(a.confirmImport)
 			})
 		})
 	}).Grow(1).FillWidth()

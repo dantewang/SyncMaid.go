@@ -493,7 +493,7 @@ func (a *application) destinationRowCard(c *ui.Context, t taskconfig.Task, d tas
 		interceptedBy = a.sourcePreview.selectedIntercepted[did]
 	}
 
-	// Option B: 1px light-gray border, #F4F5F2 resting bg, tint-only highlight (#E6FAFF / #FFF0F5)
+	// 1px light-gray border, #F4F5F2 resting bg, tint-only highlight (#E6FAFF / #FFF0F5)
 	isLiveDestRunning := running && ok && r.State == syncengine.DestinationRunning
 	cardBg := marathonSoft
 	cardBorder := porcelain.Border
@@ -578,19 +578,6 @@ func (a *application) globalExecutionBanner(c *ui.Context, width float32) {
 		badgeBg = porcelain.Warning
 	}
 
-	bannerStopBtn := func(label string, disabled bool) {
-		b := ui.ButtonBase(c).Label(label).Radius(0).Height(28).Padding(0, 12).Disabled(disabled)
-		bg := marathonMirror
-		if b.Pressed() {
-			bg = rgb(0xC91454)
-		} else if b.Hovered() {
-			bg = rgb(0xFF4285)
-		}
-		b.Background(bg).TextColor(marathonWhite).Children(func() {
-			ui.Text(c, label).FontSize(12).FontWeight(700).TextColor(marathonWhite)
-		}).OnClick(a.stopManual)
-	}
-
 	banner := ui.Column(c).FillWidth().Background(marathonBlack2).BorderWidth(0, 0, 1, 0).BorderColor(marathonBlackLine).DrawOver(func(p *ui.Painter, r ui.Rect) {
 		p.Fill(ui.Rect{X: r.X, Y: r.Y, W: 4, H: r.H}, stripe, 0)
 	})
@@ -605,7 +592,7 @@ func (a *application) globalExecutionBanner(c *ui.Context, width float32) {
 				if a.batch.phase == batchServing {
 					ui.Text(c, a.tr("批次余下 %d 项", len(a.batch.pending))).FontSize(12).TextColor(marathonDarkMuted)
 				}
-				bannerStopBtn(a.tr("停止"), a.run.stopping())
+				marathonSolidDangerButton(c, a.tr("停止")).Disabled(a.run.stopping()).OnClick(a.stopManual)
 			})
 			return
 		}
@@ -662,7 +649,7 @@ func (a *application) globalExecutionBanner(c *ui.Context, width float32) {
 				if stopping {
 					stopLabel = a.tr("停止中…")
 				}
-				bannerStopBtn(stopLabel, stopping)
+				marathonSolidDangerButton(c, stopLabel).Disabled(stopping).OnClick(a.stopManual)
 			})
 
 			// Row 2: 8px Pitch-Black track + #00D4FF fill progress bar + percentage
@@ -702,9 +689,11 @@ func (a *application) globalExecutionBanner(c *ui.Context, width float32) {
 						})
 					})
 				} else {
-					ui.Row(c).FillWidth().Padding(6, 12).Gap(6).Background(ribbonSidebarBg).BorderWidth(0, 0, 1, 0).BorderColor(porcelain.Border).Children(func() {
-						porcelainSegment(c, a.tr("目标进度"), !a.liveDrawerTabEvents).OnClick(func() { a.liveDrawerTabEvents = false })
-						porcelainSegment(c, a.tr("实时活动"), a.liveDrawerTabEvents).OnClick(func() { a.liveDrawerTabEvents = true })
+					ui.Row(c).FillWidth().Padding(6, 12).Background(marathonSoft).BorderWidth(0, 0, 1, 0).BorderColor(porcelain.Border).Children(func() {
+						marathonSegmentedTrack(c, func() {
+							porcelainCompactSegment(c, a.tr("目标进度"), !a.liveDrawerTabEvents).OnClick(func() { a.liveDrawerTabEvents = false })
+							porcelainCompactSegment(c, a.tr("实时活动"), a.liveDrawerTabEvents).OnClick(func() { a.liveDrawerTabEvents = true })
+						})
 					})
 					ui.Column(c).Grow(1).Shrink(1).MinHeight(0).FillWidth().Children(func() {
 						if a.liveDrawerTabEvents {

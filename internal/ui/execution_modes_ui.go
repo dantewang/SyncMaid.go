@@ -142,7 +142,7 @@ func (a *application) destinationModeView(c *ui.Context, locked bool) {
 			porcelainChoice(c, "＋", a.tr("仅添加"), a.tr("复制新增和更改的文件；从不删除目标中的文件。"), syncengine.DestinationStrategy(d) == taskconfig.AddOnly, locked, func() { a.setDestinationMode(taskconfig.AddOnly, syncengine.DestinationDeleteMode(d)) }).Tooltip(a.tr("复制新增和更改的文件；从不删除目标中的文件。"))
 			if syncengine.DestinationStrategy(d) == taskconfig.Mirror {
 				ui.Text(c, a.tr("镜像删除策略")).FontSize(13).FontWeight(600)
-				ui.Row(c).Gap(0).Children(func() {
+				marathonSegmentedTrack(c, func() {
 					porcelainSegment(c, a.tr("回收站"), syncengine.DestinationDeleteMode(d) == taskconfig.Recycle).Disabled(locked).OnClick(func() { a.setDestinationMode(taskconfig.Mirror, taskconfig.Recycle) })
 					porcelainSegment(c, a.tr("永久删除"), syncengine.DestinationDeleteMode(d) == taskconfig.Permanent).Disabled(locked).OnClick(func() { a.setDestinationMode(taskconfig.Mirror, taskconfig.Permanent) })
 				})
@@ -165,20 +165,16 @@ func (a *application) destinationModeView(c *ui.Context, locked bool) {
 
 				ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(6).Children(func() {
 					ui.Text(c, a.tr("大规模删除确认阈值")).FontSize(13).FontWeight(600)
-					helpBtn := porcelainIcon(c, "help", a.tr("阈值规则说明"))
-					if a.manual.mirrorThresholdHelpOpen {
-						helpBtn = helpBtn.Background(ribbonBlueSoft).Border(1, ribbonBlue)
-					}
-					helpBtn.Disabled(locked).OnClick(func() {
+					marathonLightToggle(c, "?", a.manual.mirrorThresholdHelpOpen).Height(24).Padding(0, 7).Label(a.tr("阈值规则说明")).Tooltip(a.tr("阈值规则说明")).Disabled(locked).OnClick(func() {
 						a.manual.mirrorThresholdHelpOpen = !a.manual.mirrorThresholdHelpOpen
 					})
 				})
-				ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Children(func() {
-					ui.Row(c).Gap(0).Children(func() {
-						porcelainSegment(c, "25%", validCustom && currentPct == 25).Disabled(locked).OnClick(func() { a.setMirrorThreshold(25) })
-						porcelainSegment(c, a.tr("50% 推荐"), validCustom && currentPct == 50).Disabled(locked).OnClick(func() { a.setMirrorThreshold(50) })
-						porcelainSegment(c, "75%", validCustom && currentPct == 75).Disabled(locked).OnClick(func() { a.setMirrorThreshold(75) })
-						porcelainSegment(c, a.tr("关闭 (0%)"), validCustom && currentPct == 0).Disabled(locked).OnClick(func() { a.setMirrorThreshold(0) })
+				ui.Row(c).FillWidth().Wrap().AlignItems(ui.Center).Gap(8).Children(func() {
+					marathonSegmentedTrack(c, func() {
+						porcelainCompactSegment(c, "25%", validCustom && currentPct == 25).Disabled(locked).OnClick(func() { a.setMirrorThreshold(25) })
+						porcelainCompactSegment(c, a.tr("50% 推荐"), validCustom && currentPct == 50).Disabled(locked).OnClick(func() { a.setMirrorThreshold(50) })
+						porcelainCompactSegment(c, "75%", validCustom && currentPct == 75).Disabled(locked).OnClick(func() { a.setMirrorThreshold(75) })
+						porcelainCompactSegment(c, a.tr("关闭 (0%)"), validCustom && currentPct == 0).Disabled(locked).OnClick(func() { a.setMirrorThreshold(0) })
 					})
 					ui.Text(c, a.tr("自定义")).FontSize(12).TextColor(porcelain.TextMuted)
 					customBorder, customBg := porcelain.Border, porcelain.Surface
@@ -320,14 +316,18 @@ func (a *application) mirrorPreviewView(c *ui.Context) {
 				porcelainPath(c, p.Target)
 				large := len(p.Paths) > 20
 				if hasDirs || large {
-					ui.Row(c).Gap(6).Children(func() {
+					ui.Row(c).Wrap().Gap(8).Children(func() {
 						if hasDirs {
-							porcelainSegment(c, a.tr("多余文件 (%d)", len(p.Paths)), !showDirs).OnClick(func() { a.manual.mirrorPreviewTabDirs = false })
-							porcelainSegment(c, a.tr("多余空目录 (%d)", len(p.Dirs)), showDirs).OnClick(func() { a.manual.mirrorPreviewTabDirs = true })
+							marathonSegmentedTrack(c, func() {
+								porcelainCompactSegment(c, a.tr("多余文件 (%d)", len(p.Paths)), !showDirs).OnClick(func() { a.manual.mirrorPreviewTabDirs = false })
+								porcelainCompactSegment(c, a.tr("多余空目录 (%d)", len(p.Dirs)), showDirs).OnClick(func() { a.manual.mirrorPreviewTabDirs = true })
+							})
 						}
 						if !showDirs && large {
-							porcelainSegment(c, a.tr("按目录汇总"), !a.manual.mirrorShowAll).OnClick(func() { a.manual.mirrorShowAll = false })
-							porcelainSegment(c, a.tr("全部路径"), a.manual.mirrorShowAll).OnClick(func() { a.manual.mirrorShowAll = true })
+							marathonSegmentedTrack(c, func() {
+								porcelainCompactSegment(c, a.tr("按目录汇总"), !a.manual.mirrorShowAll).OnClick(func() { a.manual.mirrorShowAll = false })
+								porcelainCompactSegment(c, a.tr("全部路径"), a.manual.mirrorShowAll).OnClick(func() { a.manual.mirrorShowAll = true })
+							})
 						}
 					})
 				}
@@ -445,14 +445,14 @@ func (a *application) moveOptionsView(c *ui.Context, locked bool) {
 	for _, d := range a.manual.targets {
 		if d.ID == a.manual.targetID {
 			ui.Text(c, a.tr("Move冲突处理：保留源，或在扩展名前加编号；都不覆盖已有文件。")).FontSize(13).FontWeight(600)
-			ui.Row(c).Gap(8).Children(func() {
-				ui.Button(c, a.tr("保留源")).Selected(d.Collision == "" || d.Collision == taskconfig.Skip).Disabled(locked).OnClick(func() { a.setMoveCollision(taskconfig.Skip) })
-				ui.Button(c, a.tr("加编号")).Selected(d.Collision == taskconfig.Suffix).Disabled(locked).OnClick(func() { a.setMoveCollision(taskconfig.Suffix) })
-			})
-			ui.Row(c).Gap(8).Children(func() {
-				ui.Button(c, a.tr("保留目录结构")).Selected(!d.Flatten).Disabled(locked).OnClick(func() { a.setMoveFlatten(false) })
-				ui.Button(c, a.tr("平铺到目标根目录")).Selected(d.Flatten).Disabled(locked).OnClick(func() { a.setMoveFlatten(true) })
-			})
+			marathonSegmentedTrack(c, func() {
+				porcelainSegment(c, a.tr("保留源"), d.Collision == "" || d.Collision == taskconfig.Skip).Disabled(locked).OnClick(func() { a.setMoveCollision(taskconfig.Skip) })
+				porcelainSegment(c, a.tr("加编号"), d.Collision == taskconfig.Suffix).Disabled(locked).OnClick(func() { a.setMoveCollision(taskconfig.Suffix) })
+			}).Wrap().Shrink(1).MinWidth(0)
+			marathonSegmentedTrack(c, func() {
+				porcelainSegment(c, a.tr("保留目录结构"), !d.Flatten).Disabled(locked).OnClick(func() { a.setMoveFlatten(false) })
+				porcelainSegment(c, a.tr("平铺到目标根目录"), d.Flatten).Disabled(locked).OnClick(func() { a.setMoveFlatten(true) })
+			}).Wrap().Shrink(1).MinWidth(0)
 		}
 	}
 }

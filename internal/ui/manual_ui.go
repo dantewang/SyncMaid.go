@@ -130,14 +130,7 @@ func (a *application) taskEditorView(c *ui.Context, modalWidth float32) {
 			heading = "新建任务"
 		}
 		ui.Text(c, a.tr(heading)).FontSize(16).FontWeight(700).TextColor(marathonWhite).Grow(1)
-		closeBtn := ui.ButtonBase(c).Padding(0).Radius(0).Size(28, 28).Label(a.tr("关闭编辑")).Tooltip(a.tr("关闭编辑")).Shrink(0)
-		cbg := marathonDarkCtrl
-		if closeBtn.Hovered() || closeBtn.Pressed() {
-			cbg = marathonDarkHover
-		}
-		closeBtn.Background(cbg).Border(1, marathonBlackLine).TextColor(marathonWhite).Children(func() {
-			ui.Text(c, "×").Font("Consolas").FontSize(16).FontWeight(700).TextColor(marathonWhite)
-		}).OnClick(a.closeTaskEditor)
+		marathonDarkIconButton(c, "×", a.tr("关闭编辑")).OnClick(a.closeTaskEditor)
 	})
 	if a.taskError != nil {
 		ui.Text(c, a.tr("任务文件不可用，已阻止保存与运行: ")+a.taskError.Error()).FontSize(12).TextColor(porcelain.Danger).Padding(8, 18, 0, 18)

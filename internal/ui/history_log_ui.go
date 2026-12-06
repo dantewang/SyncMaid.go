@@ -279,17 +279,17 @@ func (a *application) historyViewContent(c *ui.Context) {
 					ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(6).Children(func() {
 						ui.Text(c, a.tr("近期运行记录")).FontSize(16).FontWeight(700).TextColor(marathonBlack).Grow(1).SingleLine().Ellipsis("…")
 					})
-					ui.Row(c).FillWidth().Wrap().AlignItems(ui.Center).Gap(4).Children(func() {
-						porcelainSegment(c, a.tr("全部"), a.historyFilter == historyFilterAll).Padding(4, 8).OnClick(func() {
+					marathonSegmentedTrack(c, func() {
+						porcelainCompactSegment(c, a.tr("全部"), a.historyFilter == historyFilterAll).OnClick(func() {
 							a.historyFilter = historyFilterAll
 						})
-						porcelainSegment(c, a.tr("仅异常"), a.historyFilter == historyFilterAbnormal).Padding(4, 8).OnClick(func() {
+						porcelainCompactSegment(c, a.tr("仅异常"), a.historyFilter == historyFilterAbnormal).OnClick(func() {
 							a.historyFilter = historyFilterAbnormal
 						})
-						porcelainSegment(c, a.tr("自动触发"), a.historyFilter == historyFilterAuto).Padding(4, 8).OnClick(func() {
+						porcelainCompactSegment(c, a.tr("自动触发"), a.historyFilter == historyFilterAuto).OnClick(func() {
 							a.historyFilter = historyFilterAuto
 						})
-					})
+					}).FillWidth().Wrap()
 					if name := a.historyTaskFilterName(); name != "" {
 						porcelainCompactButton(c, a.tr("任务: %s", name)+" ×").Background(marathonAccentTint).Border(1, marathonBlack).OnClick(func() {
 							a.historyTaskFilter = ""
@@ -368,7 +368,7 @@ func (a *application) historyViewContent(c *ui.Context) {
 							})
 						}
 						porcelainButton(c, a.tr("刷新")).Disabled(a.logReading).OnClick(a.refreshDestinationLog)
-						porcelainPrimaryButton(c, a.tr("打开日志文件")).Disabled(!a.logFileAvailable || a.logReading).OnClick(func() {
+						ribbonInkButton(c, a.tr("打开日志文件")).Disabled(!a.logFileAvailable || a.logReading).OnClick(func() {
 							a.openDestinationLogFile(mygo.Shell.OpenPath)
 						})
 					})

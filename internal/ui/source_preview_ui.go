@@ -548,13 +548,14 @@ func (a *application) sourcePreviewTaskPanel(c *ui.Context) {
 						ui.Row(c).Wrap().Gap(6).Padding(4, 12, 10, 12).Children(func() {
 							for _, ext := range r.Extensions {
 								extText := ext.Text
-								bg, border, fg := marathonSoft, porcelain.Border, marathonBlack
-								if canToggleExt && a.previewExtensionSelected(0, extText) {
-									bg, border, fg = marathonAccent, marathonBlack, marathonBlack
+								chipLabel := fmt.Sprintf(".%s %d", extText, ext.Count)
+								var btn ui.Element
+								if canToggleExt {
+									btn = marathonLightToggle(c, chipLabel, a.previewExtensionSelected(0, extText)).Label("." + extText).Height(26).Padding(0, 8)
+								} else {
+									btn = porcelainCompactButton(c, chipLabel).Label("." + extText).Height(26).Padding(0, 8)
 								}
-								ui.ButtonBase(c).Label("."+extText).Padding(2, 6).Border(1, border).Background(bg).Children(func() {
-									ui.Text(c, fmt.Sprintf(".%s %d", extText, ext.Count)).Font("Consolas").FontSize(12).TextColor(fg)
-								}).OnClick(func() {
+								btn.OnClick(func() {
 									if canToggleExt {
 										a.togglePreviewExtension(0, extText)
 									} else {
