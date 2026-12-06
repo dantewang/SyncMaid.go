@@ -88,16 +88,23 @@ func (a *application) manualView(c *ui.Context) {
 			})
 			ui.Box(c).Grow(1)
 			ui.Column(c).FillWidth().AlignItems(ui.Center).Padding(0, 0, 14, 0).Gap(5).Children(func() {
-				ui.Box(c).Size(56, 18).Draw(func(p *ui.Painter, r ui.Rect) {
-					bars := []struct{ x, w float32 }{
-						{0, 3}, {5, 1}, {8, 3}, {13, 1}, {16, 2}, {20, 4}, {26, 1},
-						{29, 2}, {33, 1}, {36, 3}, {41, 2}, {45, 1}, {48, 3}, {53, 3},
+				ui.Box(c).Size(55, 18).Draw(func(p *ui.Painter, r ui.Rect) {
+					bars := []struct {
+						x, w  float32
+						color ui.Color
+					}{
+						{0, 6, marathonWhite},
+						{10, 3, marathonWhite},
+						{17, 11, marathonAccent},
+						{32, 3, marathonWhite},
+						{39, 8, marathonWhite},
+						{51, 4, marathonDarkMuted},
 					}
 					for _, b := range bars {
-						p.Fill(ui.Rect{X: r.X + b.x, Y: r.Y, W: b.w, H: r.H}, marathonAccent, 0)
+						p.Fill(ui.Rect{X: r.X + b.x, Y: r.Y, W: b.w, H: r.H}, b.color, 0)
 					}
 				})
-				ui.Text(c, "SYNCMAID").Font("Consolas").FontSize(10).FontWeight(700).TextColor(marathonAccent).SingleLine()
+				ui.Text(c, "SYNCMAID").Font("Consolas").FontSize(10).FontWeight(700).TextColor(marathonWhite).SingleLine()
 			})
 		})
 

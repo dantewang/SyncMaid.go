@@ -327,38 +327,31 @@ func marathonDarkNotchCard(c *ui.Context, body func(), footLeft func(), ctaLabel
 		ctaHeight = 48
 	}
 	return ui.Column(c).FillWidth().Gap(0).Children(func() {
-		ui.Column(c).FillWidth().Background(marathonWhite).Padding(18, 22).Gap(10).Children(body)
+		ui.Column(c).FillWidth().Background(marathonWhite).Padding(18, 22, 12, 22).Gap(10).Children(body)
 		if footLeft == nil && ctaLabel == "" {
 			return
 		}
-		ui.Row(c).FillWidth().MinHeight(ctaHeight).AlignItems(ui.Stretch).Gap(0).Children(func() {
-			ui.Row(c).Grow(1).Shrink(1).MinWidth(0).Background(marathonWhite).BorderWidth(1, 0, 0, 0).BorderColor(marathonHairline).Padding(10, 22).AlignItems(ui.Center).Gap(8).Children(func() {
+		ui.Row(c).FillWidth().Height(ctaHeight).AlignItems(ui.Stretch).Gap(0).Children(func() {
+			ui.Row(c).Grow(1).Shrink(1).MinWidth(0).FillHeight().Background(marathonWhite).Padding(0, 22).AlignItems(ui.Center).Gap(8).Children(func() {
 				if footLeft != nil {
 					footLeft()
 				}
 			})
 			if ctaLabel != "" {
-				btn := ui.ButtonBase(c).Label(ctaLabel).Radius(0).MinWidth(156).Height(ctaHeight).Padding(0, 22).Disabled(ctaDisabled)
-				bg, fg := marathonBlack, marathonWhite
-				var border ui.Color = marathonBlack
-				var bw float32 = 0
+				btn := ui.ButtonBase(c).Label(ctaLabel).Radius(0).MinWidth(156).FillHeight().Padding(0, 22).Disabled(ctaDisabled)
+				bg, fg, border := marathonBlack, marathonWhite, marathonBlack
 				if ctaDanger {
 					fg = marathonWhite
 					if btn.Hovered() || btn.Pressed() {
 						bg = marathonMirror
 						border = marathonWhite
-						bw = 2
 					}
 				} else if btn.Hovered() || btn.Pressed() {
 					bg = marathonDarkCtrl
 					fg = marathonAccent
 					border = marathonWhite
-					bw = 2
 				}
-				if bw > 0 {
-					btn = btn.Border(bw, border)
-				}
-				btn.Background(bg).TextColor(fg).Children(func() {
+				btn.Border(2, border).Background(bg).TextColor(fg).Children(func() {
 					ui.Text(c, ctaLabel).Font("Consolas").FontSize(14).FontWeight(700).TextColor(fg)
 				}).OnClick(onCTA)
 			}
@@ -369,36 +362,29 @@ func marathonDarkNotchCard(c *ui.Context, body func(), footLeft func(), ctaLabel
 // marathonInvNotchCard renders an Inverted Pitch-Black (#060708) NotchCard intended for White (#FFFFFF) stages.
 func marathonInvNotchCard(c *ui.Context, body func(), footLeft func(), ctaLabel string, ctaDanger, ctaDisabled bool, onCTA func()) ui.Element {
 	return ui.Column(c).FillWidth().Gap(0).Children(func() {
-		ui.Column(c).FillWidth().Background(marathonBlack).Padding(18, 22).Gap(8).Children(body)
-		ui.Row(c).FillWidth().MinHeight(48).AlignItems(ui.Stretch).Gap(0).Children(func() {
-			ui.Row(c).Grow(1).Shrink(1).MinWidth(0).Background(marathonBlack).BorderWidth(1, 0, 0, 0).BorderColor(marathonBlackLine).Padding(9, 22).AlignItems(ui.Center).Gap(8).Children(func() {
+		ui.Column(c).FillWidth().Background(marathonBlack).Padding(18, 22, 12, 22).Gap(8).Children(body)
+		ui.Row(c).FillWidth().Height(48).AlignItems(ui.Stretch).Gap(0).Children(func() {
+			ui.Row(c).Grow(1).Shrink(1).MinWidth(0).FillHeight().Background(marathonBlack).Padding(0, 22).AlignItems(ui.Center).Gap(8).Children(func() {
 				if footLeft != nil {
 					footLeft()
 				}
 			})
 			if ctaLabel != "" {
-				btn := ui.ButtonBase(c).Label(ctaLabel).Radius(0).MinWidth(156).Height(48).Padding(0, 22).Disabled(ctaDisabled)
-				bg, fg := marathonWhite, marathonBlack
-				var border ui.Color = marathonWhite
-				var bw float32 = 0
+				btn := ui.ButtonBase(c).Label(ctaLabel).Radius(0).MinWidth(156).FillHeight().Padding(0, 22).Disabled(ctaDisabled)
+				bg, fg, border := marathonWhite, marathonBlack, marathonWhite
 				if ctaDanger {
 					fg = marathonMirror
 					if btn.Hovered() || btn.Pressed() {
 						bg = marathonMirror
 						fg = marathonWhite
 						border = marathonBlack
-						bw = 2
 					}
 				} else if btn.Hovered() || btn.Pressed() {
 					bg = marathonAccent
 					fg = marathonBlack
 					border = marathonBlack
-					bw = 2
 				}
-				if bw > 0 {
-					btn = btn.Border(bw, border)
-				}
-				btn.Background(bg).TextColor(fg).Children(func() {
+				btn.Border(2, border).Background(bg).TextColor(fg).Children(func() {
 					ui.Text(c, ctaLabel).Font("Consolas").FontSize(14).FontWeight(700).TextColor(fg)
 				}).OnClick(onCTA)
 			}

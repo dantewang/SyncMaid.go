@@ -312,14 +312,14 @@ func (a *application) topologyView(c *ui.Context) {
 		ui.Row(c).FillWidth().Height(48).AlignItems(ui.Stretch).Gap(0).Children(func() {
 			ui.Box(c).Grow(1).FillHeight().Background(marathonWhite)
 			backLabel := "← " + a.tr("返回任务")
-			backBtn := ui.ButtonBase(c).Label(backLabel).Radius(0).MinWidth(164).Height(48).Padding(0, 22)
-			bg, fg := marathonBlack, marathonWhite
+			backBtn := ui.ButtonBase(c).Label(backLabel).Radius(0).MinWidth(164).FillHeight().Padding(0, 22)
+			bg, fg, border := marathonBlack, marathonWhite, marathonBlack
 			if backBtn.Hovered() || backBtn.Pressed() {
 				bg = marathonDarkCtrl
 				fg = marathonAccent
-				backBtn = backBtn.Border(2, marathonWhite)
+				border = marathonWhite
 			}
-			backBtn.Background(bg).TextColor(fg).Children(func() {
+			backBtn.Border(2, border).Background(bg).TextColor(fg).Children(func() {
 				ui.Text(c, backLabel).Font("Consolas").FontSize(14).FontWeight(700).TextColor(fg)
 			}).OnClick(func() {
 				a.topologyOpen = false

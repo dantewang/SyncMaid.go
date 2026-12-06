@@ -374,18 +374,18 @@ func (a *application) mirrorPreviewView(c *ui.Context) {
 			})
 
 			// Foot row: White foot-left + 52px Pitch-Black Danger Notch CTA "确认本次移除"
-			ui.Row(c).FillWidth().MinHeight(52).AlignItems(ui.Stretch).Gap(0).Children(func() {
-				ui.Row(c).Grow(1).Shrink(1).MinWidth(0).Background(marathonWhite).BorderWidth(1, 0, 0, 0).BorderColor(marathonHairline).Padding(10, 24).AlignItems(ui.Center).Gap(8).Children(func() {
+			ui.Row(c).FillWidth().Height(52).AlignItems(ui.Stretch).Gap(0).Children(func() {
+				ui.Row(c).Grow(1).Shrink(1).MinWidth(0).FillHeight().Background(marathonWhite).Padding(0, 24).AlignItems(ui.Center).Gap(8).Children(func() {
 					porcelainButton(c, a.tr("取消本次移除")).OnClick(func() { a.answerMirror(false) })
 				})
 				confirmLabel := a.tr("确认本次移除")
-				confirmBtn := ui.ButtonBase(c).Label(confirmLabel).Radius(0).MinWidth(180).Height(52).Padding(0, 24)
-				bg, fg := marathonBlack, marathonWhite
+				confirmBtn := ui.ButtonBase(c).Label(confirmLabel).Radius(0).MinWidth(180).FillHeight().Padding(0, 24)
+				bg, fg, border := marathonBlack, marathonWhite, marathonBlack
 				if confirmBtn.Hovered() || confirmBtn.Pressed() {
 					bg = marathonMirror
-					confirmBtn = confirmBtn.Border(2, marathonWhite)
+					border = marathonWhite
 				}
-				confirmBtn.Background(bg).TextColor(fg).Children(func() {
+				confirmBtn.Border(2, border).Background(bg).TextColor(fg).Children(func() {
 					ui.Text(c, confirmLabel).Font("Consolas").FontSize(14).FontWeight(700).TextColor(fg)
 				}).OnClick(func() { a.answerMirror(true) })
 			})
