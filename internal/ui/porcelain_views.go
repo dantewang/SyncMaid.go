@@ -53,15 +53,8 @@ func (a *application) manualView(c *ui.Context) {
 	modalLocked := screen == screenMirrorConfirm || screen == screenImport || screen == screenRegex
 
 	ui.Row(c).Fill().Gap(0).Children(func() {
-		// Level 1: Pitch-Black Numeric Spine (84px) with all 4 routes centered vertically
+		// Level 1: Pitch-Black Numeric Spine (84px) with centered 01-04 routes & bottom barcode
 		ui.Column(c).Width(84).FillHeight().Background(marathonBlack).BorderWidth(0, 1, 0, 0).BorderColor(marathonBlackLine).AlignItems(ui.Center).Gap(0).Children(func() {
-			if maidAvatar != nil {
-				ui.Column(c).FillWidth().AlignItems(ui.Center).Padding(14, 0, 12, 0).Children(func() {
-					ui.Column(c).Size(48, 48).Background(marathonBlack2).Border(2, marathonBlackLine).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-						ui.Image(c, maidAvatar).Size(40, 40)
-					})
-				})
-			}
 			railDisabled := modalLocked || a.cards.editor || a.configBusy()
 			spineBtn := func(target uiScreen, num, label string, click func()) {
 				active := screen == target
@@ -94,6 +87,18 @@ func (a *application) manualView(c *ui.Context) {
 				spineBtn(screenSettings, "04", "设置", func() { a.settingsOpen = !a.settingsOpen; a.historyOpen = false; a.topologyOpen = false })
 			})
 			ui.Box(c).Grow(1)
+			ui.Column(c).FillWidth().AlignItems(ui.Center).Padding(0, 0, 14, 0).Gap(5).Children(func() {
+				ui.Box(c).Size(56, 18).Draw(func(p *ui.Painter, r ui.Rect) {
+					bars := []struct{ x, w float32 }{
+						{0, 3}, {5, 1}, {8, 3}, {13, 1}, {16, 2}, {20, 4}, {26, 1},
+						{29, 2}, {33, 1}, {36, 3}, {41, 2}, {45, 1}, {48, 3}, {53, 3},
+					}
+					for _, b := range bars {
+						p.Fill(ui.Rect{X: r.X + b.x, Y: r.Y, W: b.w, H: r.H}, marathonAccent, 0)
+					}
+				})
+				ui.Text(c, "SYNCMAID").Font("Consolas").FontSize(10).FontWeight(700).TextColor(marathonAccent).SingleLine()
+			})
 		})
 
 		// Main Stage
@@ -380,7 +385,7 @@ func (a *application) selectedTaskDetailView(c *ui.Context, t taskconfig.Task, w
 		}
 
 		if editingDest {
-			ui.Column(c).FillWidth().Padding(16, 20, 0, 20).Gap(8).Children(renderHero)
+			ui.Column(c).FillWidth().Padding(16, 20, 14, 20).Gap(8).Children(renderHero)
 			a.destinationWorkspaceView(c)
 			return
 		}

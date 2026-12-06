@@ -229,26 +229,16 @@ func marathonIndicatorDot(c *ui.Context, on bool, offBorder, onFill, onBorder ui
 func marathonDarkButton(c *ui.Context, text string) ui.Element {
 	b := ui.ButtonBase(c).Label(text).Radius(0).Height(30).Padding(0, 12)
 	bg, border, fg := marathonDarkCtrl, marathonBlackLine, marathonWhite
+	weight := 600
 	if b.Pressed() {
-		bg, border = marathonBlack2, marathonAccent
+		bg, border, fg = marathonAccentPressed, marathonAccentPressed, marathonBlack
+		weight = 700
 	} else if b.Hovered() {
-		bg, border = marathonDarkHover, marathonAccent
+		bg, border, fg = marathonAccent, marathonAccent, marathonBlack
+		weight = 700
 	}
 	return b.Border(1, border).Background(bg).TextColor(fg).Children(func() {
-		ui.Text(c, text).FontSize(12).FontWeight(600).TextColor(fg)
-	})
-}
-
-func marathonDarkIconButton(c *ui.Context, glyphText, label string) ui.Element {
-	b := ui.ButtonBase(c).Padding(0).Radius(0).Size(28, 28).Label(label).Tooltip(label).Shrink(0)
-	bg, border, fg := marathonDarkCtrl, marathonBlackLine, marathonWhite
-	if b.Pressed() {
-		bg, border = marathonBlack2, marathonAccent
-	} else if b.Hovered() {
-		bg, border, fg = marathonDarkHover, marathonAccent, marathonAccent
-	}
-	return b.Border(1, border).Background(bg).TextColor(fg).Children(func() {
-		ui.Text(c, glyphText).Font("Consolas").FontSize(16).FontWeight(700).TextColor(fg)
+		ui.Text(c, text).FontSize(12).FontWeight(weight).TextColor(fg)
 	})
 }
 

@@ -124,13 +124,14 @@ func (a *application) canStartRun() bool                   { return a.canSwitchT
 func (a *application) taskEditorView(c *ui.Context, modalWidth float32) {
 	s := &a.manual
 	locked := s.busy() || a.isTaskRunning(s.id) || a.tasks == nil || a.selectedTaskIssue() != nil
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Padding(12, 18).Background(marathonBlack).Children(func() {
+	ui.Box(c).Height(4).FillWidth().Background(marathonAccent)
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Padding(12, 18).Background(marathonWhite).BorderWidth(0, 0, 1, 0).BorderColor(marathonHairline).Children(func() {
 		heading := "编辑任务"
 		if s.id == "" {
 			heading = "新建任务"
 		}
-		ui.Text(c, a.tr(heading)).FontSize(16).FontWeight(700).TextColor(marathonWhite).Grow(1)
-		marathonDarkIconButton(c, "×", a.tr("关闭编辑")).OnClick(a.closeTaskEditor)
+		ui.Text(c, a.tr(heading)).FontSize(16).FontWeight(700).TextColor(marathonBlack).Grow(1)
+		porcelainIcon(c, "×", a.tr("关闭编辑")).OnClick(a.closeTaskEditor)
 	})
 	if a.taskError != nil {
 		ui.Text(c, a.tr("任务文件不可用，已阻止保存与运行: ")+a.taskError.Error()).FontSize(12).TextColor(porcelain.Danger).Padding(8, 18, 0, 18)
