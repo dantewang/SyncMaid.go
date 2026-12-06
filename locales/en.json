@@ -545,5 +545,6 @@
   "扫描目标目录": "Scanning destination",
   "清理多余空目录": "Cleaning extra empty folders",
   "校验源文件身份": "Verifying source identities",
-  "正在停止": "Stopping"
+  "正在停止": "Stopping",
+  "返回任务": "Back to tasks"
 }
