@@ -137,68 +137,80 @@ func (a *application) setMirrorThreshold(pct int) {
 func (a *application) destinationModeView(c *ui.Context, locked bool) {
 	for _, d := range a.manual.targets {
 		if d.ID == a.manual.targetID {
-			ui.Text(c, a.tr("同步策略")).FontSize(13).FontWeight(600)
-			porcelainChoice(c, "sync", a.tr("镜像"), a.tr("复制新增和更改的文件；清理多余文件与空目录，达到阈值时确认。"), syncengine.DestinationStrategy(d) == taskconfig.Mirror, locked, func() { a.setDestinationMode(taskconfig.Mirror, syncengine.DestinationDeleteMode(d)) }).Tooltip(a.tr("Mirror同步全部文件并清理多余空目录；删除比例达到阈值时确认。空源始终禁止删除。"))
-			porcelainChoice(c, "＋", a.tr("仅添加"), a.tr("复制新增和更改的文件；从不删除目标中的文件。"), syncengine.DestinationStrategy(d) == taskconfig.AddOnly, locked, func() { a.setDestinationMode(taskconfig.AddOnly, syncengine.DestinationDeleteMode(d)) }).Tooltip(a.tr("复制新增和更改的文件；从不删除目标中的文件。"))
-			if syncengine.DestinationStrategy(d) == taskconfig.Mirror {
-				ui.Text(c, a.tr("镜像删除策略")).FontSize(13).FontWeight(600)
-				marathonSegmentedTrack(c, func() {
-					porcelainSegment(c, a.tr("回收站"), syncengine.DestinationDeleteMode(d) == taskconfig.Recycle).Disabled(locked).OnClick(func() { a.setDestinationMode(taskconfig.Mirror, taskconfig.Recycle) })
-					porcelainSegment(c, a.tr("永久删除"), syncengine.DestinationDeleteMode(d) == taskconfig.Permanent).Disabled(locked).OnClick(func() { a.setDestinationMode(taskconfig.Mirror, taskconfig.Permanent) })
-				})
-				if syncengine.DestinationDeleteMode(d) == taskconfig.Recycle && a.destinationRecycleUnsupported(d) {
-					ui.Row(c).Gap(8).Children(func() {
-						ui.Text(c, a.tr("此目标不支持回收站，Mirror 清理多余文件将失败。")).FontSize(12).TextColor(porcelain.Danger).Grow(1)
-						porcelainButton(c, a.tr("切换为永久删除")).Disabled(locked).OnClick(func() { a.setDestinationMode(taskconfig.Mirror, taskconfig.Permanent) })
+			ui.Column(c).FillWidth().Gap(8).Children(func() {
+				ui.Text(c, a.tr("同步策略")).FontSize(12).FontWeight(700).TextColor(porcelain.TextMuted)
+				ui.Row(c).FillWidth().AlignItems(ui.Stretch).Gap(10).Children(func() {
+					ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Children(func() {
+						porcelainChoice(c, "＋", a.tr("仅添加"), a.tr("复制新增和更改的文件；从不删除目标中的文件。"), syncengine.DestinationStrategy(d) == taskconfig.AddOnly, locked, func() { a.setDestinationMode(taskconfig.AddOnly, syncengine.DestinationDeleteMode(d)) }).MinHeight(78).FillHeight().Tooltip(a.tr("复制新增和更改的文件；从不删除目标中的文件。"))
 					})
-				}
-				currentPct := int(math.Round(syncengine.DestinationMassDeleteThreshold(d) * 100))
-				validCustom := true
-				if strings.TrimSpace(a.manual.mirrorThresholdText) != "" {
-					if parsed, ok := parseThresholdPercent(a.manual.mirrorThresholdText); ok {
-						currentPct = int(math.Round(parsed * 100))
-					} else {
-						validCustom = false
-					}
-				}
-				isPreset := validCustom && (currentPct == 25 || currentPct == 50 || currentPct == 75 || currentPct == 0)
-
-				ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(6).Children(func() {
-					ui.Text(c, a.tr("大规模删除确认阈值")).FontSize(13).FontWeight(600)
-					marathonLightToggle(c, "?", a.manual.mirrorThresholdHelpOpen).Height(24).Padding(0, 7).Label(a.tr("阈值规则说明")).Tooltip(a.tr("阈值规则说明")).Disabled(locked).OnClick(func() {
-						a.manual.mirrorThresholdHelpOpen = !a.manual.mirrorThresholdHelpOpen
+					ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Children(func() {
+						porcelainChoice(c, "sync", a.tr("镜像"), a.tr("复制新增和更改的文件；清理多余文件与空目录，达到阈值时确认。"), syncengine.DestinationStrategy(d) == taskconfig.Mirror, locked, func() { a.setDestinationMode(taskconfig.Mirror, syncengine.DestinationDeleteMode(d)) }).MinHeight(78).FillHeight().Tooltip(a.tr("Mirror同步全部文件并清理多余空目录；删除比例达到阈值时确认。空源始终禁止删除。"))
 					})
 				})
-				ui.Row(c).FillWidth().Wrap().AlignItems(ui.Center).Gap(8).Children(func() {
-					marathonSegmentedTrack(c, func() {
-						porcelainCompactSegment(c, "25%", validCustom && currentPct == 25).Disabled(locked).OnClick(func() { a.setMirrorThreshold(25) })
-						porcelainCompactSegment(c, a.tr("50% 推荐"), validCustom && currentPct == 50).Disabled(locked).OnClick(func() { a.setMirrorThreshold(50) })
-						porcelainCompactSegment(c, "75%", validCustom && currentPct == 75).Disabled(locked).OnClick(func() { a.setMirrorThreshold(75) })
-						porcelainCompactSegment(c, a.tr("关闭 (0%)"), validCustom && currentPct == 0).Disabled(locked).OnClick(func() { a.setMirrorThreshold(0) })
-					})
-					ui.Text(c, a.tr("自定义")).FontSize(12).TextColor(porcelain.TextMuted)
-					customBorder, customBg := porcelain.Border, porcelain.Surface
-					if !validCustom {
-						customBorder = porcelain.Danger
-					} else if !isPreset {
-						customBorder, customBg = ribbonBlue, ribbonBlueSoft
-					}
-					ui.Row(c).AlignItems(ui.Center).Gap(4).Padding(2, 6).Border(1, customBorder).Background(customBg).Children(func() {
-						ui.TextInput(c, &a.manual.mirrorThresholdText).Width(46).Height(26).FontSize(13).Label(a.tr("自定义删除阈值百分比")).ReadOnly(locked).OnChange(a.manual.edited)
-						ui.Text(c, "%").FontSize(12).TextColor(porcelain.TextMuted)
-					})
-				})
-				if a.manual.mirrorThresholdHelpOpen {
-					ui.Column(c).FillWidth().Border(1, porcelain.Border).Background(porcelain.SurfaceHover).Padding(8, 10).Children(func() {
-						if validCustom && currentPct == 0 {
-							ui.Text(c, a.tr("已关闭比例确认：多余文件将自动按所选策略移除。源目录为空时始终禁止删除。")).FontSize(12).TextColor(porcelain.TextMuted)
+				if syncengine.DestinationStrategy(d) == taskconfig.Mirror {
+					currentPct := int(math.Round(syncengine.DestinationMassDeleteThreshold(d) * 100))
+					validCustom := true
+					if strings.TrimSpace(a.manual.mirrorThresholdText) != "" {
+						if parsed, ok := parseThresholdPercent(a.manual.mirrorThresholdText); ok {
+							currentPct = int(math.Round(parsed * 100))
 						} else {
-							ui.Text(c, a.tr("当目标原有文件数 ≥ 10，且本次计划删除比例 ≥ %d%% 时弹窗确认；低于阈值自动移除。源目录为空时始终禁止删除。", currentPct)).FontSize(12).TextColor(porcelain.TextMuted)
+							validCustom = false
+						}
+					}
+					isPreset := validCustom && (currentPct == 25 || currentPct == 50 || currentPct == 75 || currentPct == 0)
+
+					ui.Column(c).FillWidth().Background(marathonSoft).Padding(12, 14, 12, 16).Gap(10).DrawOver(func(p *ui.Painter, r ui.Rect) {
+						p.Fill(ui.Rect{X: r.X, Y: r.Y, W: 4, H: r.H}, marathonMirror, 0)
+					}).Children(func() {
+						ui.Row(c).FillWidth().Wrap().AlignItems(ui.Center).Gap(10).Children(func() {
+							ui.Text(c, a.tr("镜像删除策略")).FontSize(12).FontWeight(700).TextColor(marathonBlack)
+							marathonSegmentedTrack(c, func() {
+								porcelainCompactSegment(c, a.tr("回收站"), syncengine.DestinationDeleteMode(d) == taskconfig.Recycle).Disabled(locked).OnClick(func() { a.setDestinationMode(taskconfig.Mirror, taskconfig.Recycle) })
+								porcelainCompactSegment(c, a.tr("永久删除"), syncengine.DestinationDeleteMode(d) == taskconfig.Permanent).Disabled(locked).OnClick(func() { a.setDestinationMode(taskconfig.Mirror, taskconfig.Permanent) })
+							})
+						})
+						if syncengine.DestinationDeleteMode(d) == taskconfig.Recycle && a.destinationRecycleUnsupported(d) {
+							ui.Row(c).FillWidth().Gap(8).Children(func() {
+								ui.Text(c, a.tr("此目标不支持回收站，Mirror 清理多余文件将失败。")).FontSize(12).TextColor(porcelain.Danger).Grow(1)
+								porcelainButton(c, a.tr("切换为永久删除")).Disabled(locked).OnClick(func() { a.setDestinationMode(taskconfig.Mirror, taskconfig.Permanent) })
+							})
+						}
+						ui.Row(c).FillWidth().Wrap().AlignItems(ui.Center).Gap(8).Children(func() {
+							ui.Text(c, a.tr("大规模删除确认阈值")).FontSize(12).FontWeight(700).TextColor(marathonBlack)
+							marathonLightToggle(c, "?", a.manual.mirrorThresholdHelpOpen).Height(24).Padding(0, 7).Label(a.tr("阈值规则说明")).Tooltip(a.tr("阈值规则说明")).Disabled(locked).OnClick(func() {
+								a.manual.mirrorThresholdHelpOpen = !a.manual.mirrorThresholdHelpOpen
+							})
+							marathonSegmentedTrack(c, func() {
+								porcelainCompactSegment(c, "25%", validCustom && currentPct == 25).Disabled(locked).OnClick(func() { a.setMirrorThreshold(25) })
+								porcelainCompactSegment(c, a.tr("50% 推荐"), validCustom && currentPct == 50).Disabled(locked).OnClick(func() { a.setMirrorThreshold(50) })
+								porcelainCompactSegment(c, "75%", validCustom && currentPct == 75).Disabled(locked).OnClick(func() { a.setMirrorThreshold(75) })
+								porcelainCompactSegment(c, a.tr("关闭 (0%)"), validCustom && currentPct == 0).Disabled(locked).OnClick(func() { a.setMirrorThreshold(0) })
+							})
+							ui.Text(c, a.tr("自定义")).FontSize(12).TextColor(porcelain.TextMuted)
+							customBorder, customBg := porcelain.Border, porcelain.Surface
+							if !validCustom {
+								customBorder = porcelain.Danger
+							} else if !isPreset {
+								customBorder, customBg = ribbonBlue, ribbonBlueSoft
+							}
+							ui.Row(c).AlignItems(ui.Center).Gap(4).Padding(2, 6).Border(1, customBorder).Background(customBg).Children(func() {
+								ui.TextInput(c, &a.manual.mirrorThresholdText).Width(46).Height(24).FontSize(12).Label(a.tr("自定义删除阈值百分比")).ReadOnly(locked).OnChange(a.manual.edited)
+								ui.Text(c, "%").FontSize(12).TextColor(porcelain.TextMuted)
+							})
+						})
+						if a.manual.mirrorThresholdHelpOpen {
+							ui.Column(c).FillWidth().Border(1, porcelain.Border).Background(marathonWhite).Padding(8, 10).Children(func() {
+								if validCustom && currentPct == 0 {
+									ui.Text(c, a.tr("已关闭比例确认：多余文件将自动按所选策略移除。源目录为空时始终禁止删除。")).FontSize(12).TextColor(porcelain.TextMuted)
+								} else {
+									ui.Text(c, a.tr("当目标原有文件数 ≥ 10，且本次计划删除比例 ≥ %d%% 时弹窗确认；低于阈值自动移除。源目录为空时始终禁止删除。", currentPct)).FontSize(12).TextColor(porcelain.TextMuted)
+								}
+							})
 						}
 					})
 				}
-				return
-			}
+			})
+			return
 		}
 	}
 }
@@ -411,22 +423,27 @@ func (a *application) setManualKind(kind taskconfig.TaskKind) {
 }
 func (a *application) manualKindView(c *ui.Context, locked bool) {
 	s := &a.manual
-	ui.Text(c, a.tr("此任务做什么"))
-	for _, kind := range []taskconfig.TaskKind{taskconfig.Sync, taskconfig.Moving} {
-		key, description := "同步", "把源复制到各个目标，源保持原样。每个目标各自挑选文件。"
-		if kind == taskconfig.Moving {
-			key = "移动"
-			description = "把源里的文件分拣走：每个文件进入第一条匹配它的规则，并从源中移除。"
+	ui.Column(c).FillWidth().Gap(6).Children(func() {
+		ui.Text(c, a.tr("此任务做什么")).FontSize(12).FontWeight(700).TextColor(porcelain.TextMuted)
+		ui.Row(c).FillWidth().AlignItems(ui.Stretch).Gap(10).Children(func() {
+			for _, kind := range []taskconfig.TaskKind{taskconfig.Sync, taskconfig.Moving} {
+				k := kind
+				key, description := "同步", "把源复制到各个目标，源保持原样。每个目标各自挑选文件。"
+				glyph := "sync"
+				if k == taskconfig.Moving {
+					key = "移动"
+					description = "把源里的文件分拣走：每个文件进入第一条匹配它的规则，并从源中移除。"
+					glyph = "move"
+				}
+				ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Children(func() {
+					porcelainChoice(c, glyph, a.tr(key), a.tr(description), syncengine.ManualKind(s.kind) == k, locked || len(s.targets) != 0, func() { a.setManualKind(k) }).MinHeight(82).FillHeight()
+				})
+			}
+		})
+		if syncengine.ManualKind(s.kind) == taskconfig.Moving {
+			ui.Text(c, a.tr("首个匹配目标拥有文件；不覆盖目标，失败不转投后续目标。已保存任务不能切换类型。")).FontSize(12).TextColor(porcelain.TextMuted)
 		}
-		glyph := "sync"
-		if kind == taskconfig.Moving {
-			glyph = "move"
-		}
-		porcelainChoice(c, glyph, a.tr(key), a.tr(description), syncengine.ManualKind(s.kind) == kind, locked || len(s.targets) != 0, func() { a.setManualKind(kind) }).MinHeight(94)
-	}
-	if syncengine.ManualKind(s.kind) == taskconfig.Moving {
-		ui.Text(c, a.tr("首个匹配目标拥有文件；不覆盖目标，失败不转投后续目标。已保存任务不能切换类型。"))
-	}
+	})
 }
 func (a *application) setMoveFlatten(flatten bool) {
 	if !a.targetEditAllowed() || syncengine.ManualKind(a.manual.kind) != taskconfig.Moving {
@@ -443,15 +460,19 @@ func (a *application) setMoveFlatten(flatten bool) {
 func (a *application) moveOptionsView(c *ui.Context, locked bool) {
 	for _, d := range a.manual.targets {
 		if d.ID == a.manual.targetID {
-			ui.Text(c, a.tr("Move冲突处理：保留源，或在扩展名前加编号；都不覆盖已有文件。")).FontSize(13).FontWeight(600)
-			marathonSegmentedTrack(c, func() {
-				porcelainSegment(c, a.tr("保留源"), d.Collision == "" || d.Collision == taskconfig.Skip).Disabled(locked).OnClick(func() { a.setMoveCollision(taskconfig.Skip) })
-				porcelainSegment(c, a.tr("加编号"), d.Collision == taskconfig.Suffix).Disabled(locked).OnClick(func() { a.setMoveCollision(taskconfig.Suffix) })
-			}).Wrap().Shrink(1).MinWidth(0)
-			marathonSegmentedTrack(c, func() {
-				porcelainSegment(c, a.tr("保留目录结构"), !d.Flatten).Disabled(locked).OnClick(func() { a.setMoveFlatten(false) })
-				porcelainSegment(c, a.tr("平铺到目标根目录"), d.Flatten).Disabled(locked).OnClick(func() { a.setMoveFlatten(true) })
-			}).Wrap().Shrink(1).MinWidth(0)
+			ui.Column(c).FillWidth().Gap(8).Children(func() {
+				ui.Text(c, a.tr("Move冲突处理：保留源，或在扩展名前加编号；都不覆盖已有文件。")).FontSize(12).FontWeight(700).TextColor(porcelain.TextMuted)
+				ui.Row(c).FillWidth().Wrap().AlignItems(ui.Center).Gap(10).Children(func() {
+					marathonSegmentedTrack(c, func() {
+						porcelainSegment(c, a.tr("保留源"), d.Collision == "" || d.Collision == taskconfig.Skip).Disabled(locked).OnClick(func() { a.setMoveCollision(taskconfig.Skip) })
+						porcelainSegment(c, a.tr("加编号"), d.Collision == taskconfig.Suffix).Disabled(locked).OnClick(func() { a.setMoveCollision(taskconfig.Suffix) })
+					})
+					marathonSegmentedTrack(c, func() {
+						porcelainSegment(c, a.tr("保留目录结构"), !d.Flatten).Disabled(locked).OnClick(func() { a.setMoveFlatten(false) })
+						porcelainSegment(c, a.tr("平铺到目标根目录"), d.Flatten).Disabled(locked).OnClick(func() { a.setMoveFlatten(true) })
+					})
+				})
+			})
 		}
 	}
 }

@@ -278,7 +278,7 @@ func (a *application) destinationWorkspaceView(c *ui.Context) {
 
 			// Scrollable Editor Workspace Body
 			porcelainScroll(c, &a.scrolls.destModal, func() {
-				ui.Column(c).FillWidth().Padding(14, 20).Gap(8).Children(func() {
+				ui.Column(c).FillWidth().Padding(16, 20).Gap(14).Children(func() {
 					a.selectedTargetEditor(c, locked)
 					if s.message.Key != "" {
 						ui.Text(c, a.render(s.message)).FontSize(12).TextColor(porcelain.Danger)
@@ -395,22 +395,36 @@ func (a *application) copyManualTarget(id taskconfig.ID) {
 
 func (a *application) selectedTargetEditor(c *ui.Context, locked bool) {
 	s := &a.manual
-	ui.Text(c, a.tr("名称")).FontSize(13).FontWeight(600)
-	ui.TextInput(c, &s.targetName).Height(32).FontSize(13).Label(a.tr("目标名称")).Placeholder(a.tr("目标名称")).ReadOnly(locked).OnChange(s.edited)
-	ui.Text(c, a.tr("目标文件夹")).FontSize(13).FontWeight(600)
-	ui.Row(c).Gap(8).Children(func() {
-		ui.TextInput(c, &s.target).Height(32).FontSize(13).Label(a.tr("目标文件夹路径")).Grow(1).Placeholder(a.tr("现有目标文件夹绝对路径")).ReadOnly(locked).OnChange(s.edited)
-		porcelainButton(c, a.tr("浏览")).Label(a.tr("选择目标")).Disabled(locked).OnClick(func() { a.chooseFolder(false) })
+	// Section 1: 2-column Name & Target Folder
+	ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(14).Children(func() {
+		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(6).Children(func() {
+			ui.Text(c, a.tr("名称")).FontSize(12).FontWeight(700).TextColor(porcelain.TextMuted)
+			ui.TextInput(c, &s.targetName).Height(32).FontSize(13).Label(a.tr("目标名称")).Placeholder(a.tr("目标名称")).ReadOnly(locked).OnChange(s.edited)
+		})
+		ui.Column(c).Grow(2).Shrink(1).MinWidth(0).Gap(6).Children(func() {
+			ui.Text(c, a.tr("目标文件夹")).FontSize(12).FontWeight(700).TextColor(porcelain.TextMuted)
+			ui.Row(c).FillWidth().Gap(8).Children(func() {
+				ui.TextInput(c, &s.target).Height(32).FontSize(13).Label(a.tr("目标文件夹路径")).Grow(1).Shrink(1).MinWidth(0).Placeholder(a.tr("现有目标文件夹绝对路径")).ReadOnly(locked).OnChange(s.edited)
+				porcelainButton(c, a.tr("浏览")).Label(a.tr("选择目标")).Disabled(locked).OnClick(func() { a.chooseFolder(false) })
+			})
+			if overlap, hasOverlap := a.destinationOverlapMessage(s.targetID, s.target); hasOverlap {
+				ui.Text(c, a.render(overlap)).FontSize(12).TextColor(porcelain.Danger)
+			}
+		})
 	})
-	if overlap, hasOverlap := a.destinationOverlapMessage(s.targetID, s.target); hasOverlap {
-		ui.Text(c, a.render(overlap)).FontSize(12).TextColor(porcelain.Danger)
-	}
 
+	ui.Box(c).Height(1).FillWidth().Background(marathonHairline)
+
+	// Section 2: Strategy / Move Options
 	if syncengine.ManualKind(s.kind) == taskconfig.Moving {
 		a.moveOptionsView(c, locked)
 	} else {
 		a.destinationModeView(c, locked)
 	}
+
+	ui.Box(c).Height(1).FillWidth().Background(marathonHairline)
+
+	// Section 3: Filters
 	a.filtersView(c, locked || a.selectedMirror())
 }
 

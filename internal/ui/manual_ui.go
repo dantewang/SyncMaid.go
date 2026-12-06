@@ -141,13 +141,14 @@ func (a *application) taskEditorView(c *ui.Context, modalWidth float32) {
 	}
 	sourceOverlap, hasSourceOverlap := a.sourceOverlapMessage()
 	porcelainScroll(c, &a.scrolls.taskModal, func() {
-		ui.Column(c).FillWidth().Gap(8).Padding(14, 18).Children(func() {
+		ui.Column(c).FillWidth().Gap(12).Padding(14, 18).Children(func() {
 			ui.Column(c).FillWidth().Gap(6).Children(func() {
-				ui.Text(c, a.tr("名称"))
+				ui.Text(c, a.tr("名称")).FontSize(12).FontWeight(700).TextColor(porcelain.TextMuted)
 				ui.TextInput(c, &s.name).Height(32).Label(a.tr("任务名称")).ReadOnly(locked).OnChange(s.edited)
 			})
+			a.manualKindView(c, locked)
 			ui.Column(c).FillWidth().Gap(6).Children(func() {
-				ui.Text(c, a.tr("源文件夹"))
+				ui.Text(c, a.tr("源文件夹")).FontSize(12).FontWeight(700).TextColor(porcelain.TextMuted)
 				ui.Row(c).Gap(8).Children(func() {
 					ui.TextInput(c, &s.source).Height(32).Label(a.tr("源文件夹路径")).Grow(1).Placeholder(a.tr("源文件夹绝对路径")).ReadOnly(locked).OnChange(s.edited)
 					porcelainButton(c, a.tr("浏览")).Label(a.tr("选择源")).Disabled(locked).OnClick(func() { a.chooseFolder(true) })
@@ -156,10 +157,10 @@ func (a *application) taskEditorView(c *ui.Context, modalWidth float32) {
 					ui.Text(c, a.render(sourceOverlap)).FontSize(12).TextColor(porcelain.Danger)
 				}
 			})
-			a.manualKindView(c, locked)
-
-			ui.Text(c, a.tr("触发器"))
-			a.triggerView(c, locked)
+			ui.Column(c).FillWidth().Gap(6).Children(func() {
+				ui.Text(c, a.tr("触发器")).FontSize(12).FontWeight(700).TextColor(porcelain.TextMuted)
+				a.triggerView(c, locked)
+			})
 			if s.dirty || s.phase == manualDraft || s.phase == manualSaving {
 				ui.Text(c, a.render(s.message)).FontSize(12).TextColor(porcelain.TextMuted)
 			}
