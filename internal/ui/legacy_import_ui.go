@@ -109,7 +109,7 @@ func (a *application) importView(c *ui.Context) {
 			}
 			ui.Row(c).Gap(8).Children(func() {
 				porcelainButton(c, a.tr("取消导入")).Disabled(a.manual.phase != manualImporting).OnClick(a.cancelImport)
-				ribbonInkButton(c, a.tr("确认追加并设为手动")).Disabled(a.manual.phase != manualImporting || a.taskError != nil).OnClick(a.confirmImport)
+				ribbonInkButton(c, a.tr("确认追加并设为手动"), a.manual.phase != manualImporting || a.taskError != nil).OnClick(a.confirmImport)
 			})
 		})
 	}).Grow(1).FillWidth()

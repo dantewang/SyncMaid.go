@@ -280,18 +280,28 @@ func (a *application) historyViewContent(c *ui.Context) {
 						ui.Text(c, a.tr("近期运行记录")).FontSize(16).FontWeight(700).TextColor(marathonBlack).Grow(1).SingleLine().Ellipsis("…")
 					})
 					marathonSegmentedTrack(c, func() {
-						porcelainCompactSegment(c, a.tr("全部"), a.historyFilter == historyFilterAll).OnClick(func() {
+						porcelainCompactSegment(c, a.tr("全部"), a.historyFilter == historyFilterAll, false).OnClick(func() {
 							a.historyFilter = historyFilterAll
 						})
-						porcelainCompactSegment(c, a.tr("仅异常"), a.historyFilter == historyFilterAbnormal).OnClick(func() {
+						porcelainCompactSegment(c, a.tr("仅异常"), a.historyFilter == historyFilterAbnormal, false).OnClick(func() {
 							a.historyFilter = historyFilterAbnormal
 						})
-						porcelainCompactSegment(c, a.tr("自动触发"), a.historyFilter == historyFilterAuto).OnClick(func() {
+						porcelainCompactSegment(c, a.tr("自动触发"), a.historyFilter == historyFilterAuto, false).OnClick(func() {
 							a.historyFilter = historyFilterAuto
 						})
 					}).FillWidth().Wrap()
 					if name := a.historyTaskFilterName(); name != "" {
-						porcelainCompactButton(c, a.tr("任务: %s", name)+" ×").Background(marathonAccentTint).Border(1, marathonBlack).OnClick(func() {
+						chipLabel := a.tr("任务: %s", name) + " ×"
+						chip := ui.ButtonBase(c).Label(chipLabel).Radius(0).Height(26).Padding(0, 9).TextColor(porcelain.Text).Children(func() {
+							ui.Text(c, chipLabel).FontSize(12).FontWeight(600)
+						})
+						chipBg := marathonAccentTint
+						if chip.Pressed() {
+							chipBg = porcelain.SurfacePressed
+						} else if canHover(chip) {
+							chipBg = porcelain.SurfaceHover
+						}
+						chip.Border(1, marathonBlack).Background(chipBg).OnClick(func() {
 							a.historyTaskFilter = ""
 							a.historyHighlightDest = ""
 						})
@@ -317,7 +327,7 @@ func (a *application) historyViewContent(c *ui.Context) {
 							btn := ui.ButtonBase(c).Label(label).Justify(ui.Start).FillWidth().Padding(10, 12).BorderWidth(0, 0, 1, 0).BorderColor(marathonHairline)
 							if isSelected {
 								btn = paintRibbonStripe(btn.Background(marathonAccentTint))
-							} else if btn.Hovered() {
+							} else if canHover(btn) {
 								btn = btn.Background(marathonSoft)
 							} else {
 								btn = btn.Background(marathonWhite)
@@ -368,7 +378,7 @@ func (a *application) historyViewContent(c *ui.Context) {
 							})
 						}
 						porcelainButton(c, a.tr("刷新")).Disabled(a.logReading).OnClick(a.refreshDestinationLog)
-						ribbonInkButton(c, a.tr("打开日志文件")).Disabled(!a.logFileAvailable || a.logReading).OnClick(func() {
+						ribbonInkButton(c, a.tr("打开日志文件"), !a.logFileAvailable || a.logReading).OnClick(func() {
 							a.openDestinationLogFile(mygo.Shell.OpenPath)
 						})
 					})

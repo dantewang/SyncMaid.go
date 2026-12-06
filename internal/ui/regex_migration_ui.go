@@ -153,7 +153,7 @@ func (a *application) regexMigrationView(c *ui.Context) {
 			ui.Row(c).Gap(8).Children(func() {
 				porcelainButton(c, a.tr("返回任务编辑")).Disabled(locked).OnClick(a.closeRegexMigration)
 				porcelainButton(c, a.tr("预览新正则")).Disabled(locked || a.taskError != nil).OnClick(a.previewRegex)
-				ribbonInkButton(c, a.tr("确认新语义并保存")).Disabled(locked || a.taskError != nil || e.preview == nil).OnClick(a.confirmRegexMigration)
+				ribbonInkButton(c, a.tr("确认新语义并保存"), locked || a.taskError != nil || e.preview == nil).OnClick(a.confirmRegexMigration)
 			})
 			porcelainScroll(c, &a.scrolls.regexList, func() {
 				ui.Column(c).FillWidth().Border(1, porcelain.Border).Children(func() {
@@ -161,15 +161,15 @@ func (a *application) regexMigrationView(c *ui.Context) {
 						index := i
 						label := edit.spec.Origin().Field
 						selected := i == s.selected
-						row := ui.ButtonBase(c).Label(label).FillWidth().Justify(ui.Start).Padding(6, 12).BorderWidth(0, 0, 1, 0).BorderColor(marathonHairline)
+						row := ui.ButtonBase(c).Label(label).FillWidth().Justify(ui.Start).Padding(6, 12).BorderWidth(0, 0, 1, 0).BorderColor(marathonHairline).Disabled(locked)
 						if selected {
 							row = paintRibbonStripe(row.Background(marathonAccentTint))
-						} else if row.Hovered() {
+						} else if canHover(row) {
 							row = row.Background(marathonSoft)
 						} else {
 							row = row.Background(marathonWhite)
 						}
-						row.Disabled(locked).Children(func() {
+						row.Children(func() {
 							t := ui.Text(c, label).FontSize(13)
 							if selected {
 								t.FontWeight(700)

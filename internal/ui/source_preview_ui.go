@@ -427,7 +427,7 @@ func (a *application) sourcePreviewTaskPanel(c *ui.Context) {
 		if p.phase == previewIdle {
 			ui.Column(c).Grow(1).FillWidth().AlignItems(ui.Center).Justify(ui.Center).Padding(16).Gap(8).Children(func() {
 				ui.Text(c, a.tr("按需只读扫描源目录")).FontSize(12).TextColor(porcelain.TextMuted)
-				ribbonInkButton(c, a.tr("扫描源目录")).Disabled(a.configBusy() || a.isTaskRunning(a.manual.id) || a.quitPending || a.taskError != nil).OnClick(a.startSourcePreview)
+				ribbonInkButton(c, a.tr("扫描源目录"), a.configBusy() || a.isTaskRunning(a.manual.id) || a.quitPending || a.taskError != nil).OnClick(a.startSourcePreview)
 			})
 			return
 		}
@@ -551,7 +551,7 @@ func (a *application) sourcePreviewTaskPanel(c *ui.Context) {
 								chipLabel := fmt.Sprintf(".%s %d", extText, ext.Count)
 								var btn ui.Element
 								if canToggleExt {
-									btn = marathonLightToggle(c, chipLabel, a.previewExtensionSelected(0, extText)).Label("." + extText).Height(26).Padding(0, 8)
+									btn = marathonLightToggle(c, chipLabel, a.previewExtensionSelected(0, extText), false).Label("." + extText).Height(26).Padding(0, 8)
 								} else {
 									btn = porcelainCompactButton(c, chipLabel).Label("." + extText).Height(26).Padding(0, 8)
 								}

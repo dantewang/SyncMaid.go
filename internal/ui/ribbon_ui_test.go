@@ -416,3 +416,73 @@ func TestTaskHeroNotchCardDoesNotOverlapWhenSourcePreviewOpen(t *testing.T) {
 	assertHeroNoOverlap("narrow-960-preview-edit", 960, 720, true)
 	assertHeroNoOverlap("wide-1280-preview", 1280, 720, false)
 }
+
+func TestDisabledButtonsDoNotReactToHover(t *testing.T) {
+	taskID := taskconfig.ID("task-eagle")
+	destID := taskconfig.ID("dest-nas")
+	task := taskconfig.Task{
+		ID:         taskID,
+		Name:       "Eagle",
+		Kind:       taskconfig.Sync,
+		SourcePath: `G:\EagleRes\`,
+		Destinations: []taskconfig.Destination{{
+			ID:       destID,
+			Name:     "NAS",
+			Strategy: taskconfig.AddOnly,
+			Target:   taskconfig.Target{Kind: "folder", Path: `D:\Target\Eagle`},
+			Filters:  syncengine.AllFileRules(),
+		}},
+	}
+
+	a := &application{
+		locale: "zh-Hans",
+		tasks:  &appcore.SavedTaskLibrary{Tasks: []taskconfig.Task{task}},
+	}
+	a.manual.onEdit = a.manualEdited
+	a.editCard(taskID, destID)
+
+	tt := ui.NewTester(a.manualView, 1280, 720)
+	tt.Move(0, 0)
+	beforeImg := tt.Image()
+	beforePix := append([]byte(nil), beforeImg.Pix...)
+	stride := beforeImg.Stride
+
+	disabledLabels := []string{
+		a.tr("编辑任务"),
+		"+ " + a.tr("新建任务"),
+		"▶ " + a.tr("运行"),
+	}
+	for _, label := range disabledLabels {
+		r, found := tt.Find(label)
+		if !found {
+			t.Fatalf("disabled button %q not found", label)
+		}
+		info, ok := tt.Access(label)
+		if !ok || !info.Disabled {
+			t.Fatalf("expected button %q to be disabled in access tree: ok=%t info=%+v", label, ok, info)
+		}
+
+		tt.Move(r.X+r.W/2, r.Y+r.H/2)
+		afterImg := tt.Image()
+
+		x0, y0 := int(r.X), int(r.Y)
+		x1, y1 := int(r.X+r.W), int(r.Y+r.H)
+		diffs := 0
+		for y := y0; y < y1; y++ {
+			rowOff := y * stride
+			for x := x0; x < x1; x++ {
+				off := rowOff + x*4
+				if afterImg.Pix[off] != beforePix[off] ||
+					afterImg.Pix[off+1] != beforePix[off+1] ||
+					afterImg.Pix[off+2] != beforePix[off+2] ||
+					afterImg.Pix[off+3] != beforePix[off+3] {
+					diffs++
+				}
+			}
+		}
+		if diffs > 0 {
+			t.Fatalf("disabled button %q changed %d pixels inside rect %+v on hover", label, diffs, r)
+		}
+		tt.Move(0, 0)
+	}
+}

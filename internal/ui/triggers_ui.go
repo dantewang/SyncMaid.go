@@ -47,9 +47,9 @@ func (a *application) quietChanged() {
 func (a *application) triggerView(c *ui.Context, locked bool) {
 	s := &a.manual
 	marathonSegmentedTrack(c, func() {
-		porcelainSegment(c, a.tr("手动"), s.trigger.Kind != "watch" && s.trigger.Kind != "scheduled", "manual").Disabled(locked).OnClick(func() { a.setTrigger("manual") })
-		porcelainSegment(c, a.tr("定时"), s.trigger.Kind == "scheduled", "clock").Disabled(locked).OnClick(func() { a.setTrigger("scheduled") })
-		porcelainSegment(c, a.tr("监视"), s.trigger.Kind == "watch", "eye").Disabled(locked).OnClick(func() { a.setTrigger("watch") })
+		porcelainSegment(c, a.tr("手动"), s.trigger.Kind != "watch" && s.trigger.Kind != "scheduled", locked, "manual").OnClick(func() { a.setTrigger("manual") })
+		porcelainSegment(c, a.tr("定时"), s.trigger.Kind == "scheduled", locked, "clock").OnClick(func() { a.setTrigger("scheduled") })
+		porcelainSegment(c, a.tr("监视"), s.trigger.Kind == "watch", locked, "eye").OnClick(func() { a.setTrigger("watch") })
 	}).Wrap().Shrink(1).MinWidth(0)
 	if s.trigger.Kind == "watch" {
 		ui.Text(c, a.tr("源变化后等待静默秒数（1–600，默认10）"))

@@ -130,7 +130,7 @@ func (a *application) taskEditorView(c *ui.Context, modalWidth float32) {
 			heading = "新建任务"
 		}
 		ui.Text(c, a.tr(heading)).FontSize(16).FontWeight(700).TextColor(marathonWhite).Grow(1)
-		marathonDarkIconButton(c, "×", a.tr("关闭编辑")).OnClick(a.closeTaskEditor)
+		marathonDarkIconButton(c, "×", a.tr("关闭编辑"), false).OnClick(a.closeTaskEditor)
 	})
 	if a.taskError != nil {
 		ui.Text(c, a.tr("任务文件不可用，已阻止保存与运行: ")+a.taskError.Error()).FontSize(12).TextColor(porcelain.Danger).Padding(8, 18, 0, 18)
@@ -169,11 +169,11 @@ func (a *application) taskEditorView(c *ui.Context, modalWidth float32) {
 	ui.Box(c).Height(1).FillWidth().Background(porcelain.Border)
 	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Padding(12, 18).Background(marathonSoft).Children(func() {
 		if s.id != "" {
-			ribbonDangerButton(c, a.tr("删除任务")).Disabled(locked || a.taskError != nil).OnClick(a.confirmDeleteManual)
+			ribbonDangerButton(c, a.tr("删除任务"), locked || a.taskError != nil).OnClick(a.confirmDeleteManual)
 		}
 		ui.Box(c).Grow(1)
 		porcelainButton(c, a.tr("取消")).Disabled(s.busy()).OnClick(a.closeTaskEditor)
-		ribbonInkButton(c, a.tr("保存任务")).Disabled(locked || a.taskError != nil || hasSourceOverlap).OnClick(a.createManual)
+		ribbonInkButton(c, a.tr("保存任务"), locked || a.taskError != nil || hasSourceOverlap).OnClick(a.createManual)
 	})
 }
 func runDialog[T any](a *application, prompt func() (T, error), onDone func(T, error)) {

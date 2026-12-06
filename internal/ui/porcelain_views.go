@@ -66,7 +66,7 @@ func (a *application) manualView(c *ui.Context) {
 					bg = marathonAccent
 					numFg = marathonBlack
 					labelFg = marathonBlack
-				} else if btn.Hovered() {
+				} else if canHover(btn) {
 					bg = marathonDarkHover
 					numFg = marathonWhite
 					labelFg = marathonWhite
@@ -167,7 +167,7 @@ func (a *application) tasksMasterDetailView(c *ui.Context, width float32) {
 		// Level 2 Left: Flat Task List Column (top padding 16px matches right Hero NotchCard)
 		ui.Column(c).Width(listW).FillHeight().Background(marathonWhite).Gap(0).Children(func() {
 			ui.Column(c).FillWidth().Padding(16, 12, 12, 12).Gap(8).Children(func() {
-				ribbonInkButton(c, "+ "+a.tr("新建任务")).FillWidth().Height(34).Disabled(!a.canCreateTask()).OnClick(func() {
+				ribbonInkButton(c, "+ "+a.tr("新建任务"), !a.canCreateTask()).FillWidth().Height(34).OnClick(func() {
 					a.newManual()
 					a.cards.editor = true
 					a.cards.destinations = false
@@ -190,10 +190,10 @@ func (a *application) tasksMasterDetailView(c *ui.Context, width float32) {
 					for _, t := range a.tasks.Tasks {
 						id := t.ID
 						active := id == selectedID
-						row := ui.ButtonBase(c).Label(t.Name).Tooltip(t.Name).Justify(ui.Start).FillWidth().Padding(11, 12).BorderWidth(0, 0, 1, 0).BorderColor(marathonHairline)
+						row := ui.ButtonBase(c).Label(t.Name).Tooltip(t.Name).Justify(ui.Start).FillWidth().Padding(11, 12).BorderWidth(0, 0, 1, 0).BorderColor(marathonHairline).Disabled(!a.canSwitchTask())
 						if active {
 							row = paintRibbonStripe(row.Background(marathonAccentTint))
-						} else if row.Hovered() {
+						} else if canHover(row) {
 							row = row.Background(marathonSoft)
 						} else {
 							row = row.Background(marathonWhite)
@@ -224,7 +224,7 @@ func (a *application) tasksMasterDetailView(c *ui.Context, width float32) {
 									ui.Text(c, fmt.Sprintf("%d %s", len(t.Destinations), a.tr("目标"))).FontSize(12).TextColor(porcelain.TextMuted)
 								})
 							})
-						}).Disabled(!a.canSwitchTask()).OnClick(func() {
+						}).OnClick(func() {
 							a.selectManual(id)
 						})
 					}
@@ -242,7 +242,7 @@ func (a *application) tasksMasterDetailView(c *ui.Context, width float32) {
 						ui.Image(c, maidAvatar).Size(48, 48)
 					}
 					ui.Text(c, a.tr("暂无同步任务")).FontSize(15).TextColor(porcelain.TextMuted)
-					ribbonInkButton(c, "+ "+a.tr("新建任务")).Disabled(!a.canCreateTask()).OnClick(func() {
+					ribbonInkButton(c, "+ "+a.tr("新建任务"), !a.canCreateTask()).OnClick(func() {
 						a.newManual()
 						a.cards.editor = true
 						a.cards.destinations = false
@@ -411,7 +411,7 @@ func (a *application) selectedTaskDetailView(c *ui.Context, t taskconfig.Task, w
 							ui.Image(c, maidAvatar).Size(36, 36)
 						}
 						ui.Text(c, a.tr("尚未添加目标")).FontSize(14).TextColor(porcelain.TextMuted)
-						ribbonInkButton(c, "+ "+a.tr("添加目标")).Disabled(!a.canEditTask(id)).OnClick(func() { a.openAddDestination(id) })
+						ribbonInkButton(c, "+ "+a.tr("添加目标"), !a.canEditTask(id)).OnClick(func() { a.openAddDestination(id) })
 					})
 					return
 				}
@@ -573,7 +573,7 @@ func (a *application) destinationRowCard(c *ui.Context, t taskconfig.Task, d tas
 				porcelainCompactButton(c, "↓").Padding(0, 8).Tooltip(a.tr("下移")).Disabled(!a.canEditTask(id) || !canDown).OnClick(func() { a.reorderSavedDestination(id, did, 1) })
 			}
 			porcelainCompactButton(c, a.tr("编辑")).Tooltip(a.tr("编辑目标") + " " + d.Name).Disabled(!a.canEditTask(id)).OnClick(func() { a.editCard(id, did) })
-			marathonCompactDangerButton(c, a.tr("删除")).Tooltip(a.tr("移除目标（仅配置）") + " " + d.Name).Disabled(!a.canEditTask(id)).OnClick(func() { a.deleteSavedDestination(id, did) })
+			marathonCompactDangerButton(c, a.tr("删除"), !a.canEditTask(id)).Tooltip(a.tr("移除目标（仅配置）") + " " + d.Name).OnClick(func() { a.deleteSavedDestination(id, did) })
 		})
 	})
 }
@@ -655,7 +655,7 @@ func (a *application) globalExecutionBanner(c *ui.Context, width float32) {
 				if a.liveDrawerOpen {
 					drawerLabel = a.tr("收起 ⌃")
 				}
-				marathonDarkToggle(c, drawerLabel, a.liveDrawerOpen).Height(28).OnClick(func() {
+				marathonDarkToggle(c, drawerLabel, a.liveDrawerOpen, false).Height(28).OnClick(func() {
 					a.liveDrawerOpen = !a.liveDrawerOpen
 				})
 				stopLabel := a.tr("停止")
@@ -704,8 +704,8 @@ func (a *application) globalExecutionBanner(c *ui.Context, width float32) {
 				} else {
 					ui.Row(c).FillWidth().Padding(6, 12).Background(marathonSoft).BorderWidth(0, 0, 1, 0).BorderColor(porcelain.Border).Children(func() {
 						marathonSegmentedTrack(c, func() {
-							porcelainCompactSegment(c, a.tr("目标进度"), !a.liveDrawerTabEvents).OnClick(func() { a.liveDrawerTabEvents = false })
-							porcelainCompactSegment(c, a.tr("实时活动"), a.liveDrawerTabEvents).OnClick(func() { a.liveDrawerTabEvents = true })
+							porcelainCompactSegment(c, a.tr("目标进度"), !a.liveDrawerTabEvents, false).OnClick(func() { a.liveDrawerTabEvents = false })
+							porcelainCompactSegment(c, a.tr("实时活动"), a.liveDrawerTabEvents, false).OnClick(func() { a.liveDrawerTabEvents = true })
 						})
 					})
 					ui.Column(c).Grow(1).Shrink(1).MinHeight(0).FillWidth().Children(func() {

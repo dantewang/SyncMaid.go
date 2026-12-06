@@ -98,7 +98,7 @@ func (a *application) filtersView(c *ui.Context, locked bool) {
 			if mode == appcore.FilterGrouped {
 				glyph = "filter"
 			}
-			porcelainSegment(c, a.tr(item.label), e.Mode == mode, glyph).Disabled(locked || readOnly).OnClick(func() { a.setFilterMode(mode) })
+			porcelainSegment(c, a.tr(item.label), e.Mode == mode, locked || readOnly, glyph).OnClick(func() { a.setFilterMode(mode) })
 		}
 	}).Wrap().Shrink(1).MinWidth(0)
 	if e.Mode == appcore.FilterGrouped {
@@ -178,7 +178,7 @@ func (a *application) filterGroupsView(c *ui.Context, locked bool) {
 					key string
 					all bool
 				}{{"任一组", false}, {"全部组", true}} {
-					porcelainCompactSegment(c, a.tr(x.key), e.MatchAll == x.all).Disabled(locked).OnClick(func() { e.MatchAll = x.all; a.filterEdited() })
+					porcelainCompactSegment(c, a.tr(x.key), e.MatchAll == x.all, locked).OnClick(func() { e.MatchAll = x.all; a.filterEdited() })
 				}
 			})
 		}
@@ -192,7 +192,7 @@ func (a *application) filterGroupsView(c *ui.Context, locked bool) {
 							key string
 							all bool
 						}{{"任一规则", false}, {"全部规则", true}} {
-							porcelainCompactSegment(c, a.tr(x.key), g.All == x.all).Disabled(locked).OnClick(func() { g.All = x.all; a.filterEdited() })
+							porcelainCompactSegment(c, a.tr(x.key), g.All == x.all, locked).OnClick(func() { g.All = x.all; a.filterEdited() })
 						}
 					})
 					ui.Box(c).Grow(1)
@@ -201,7 +201,7 @@ func (a *application) filterGroupsView(c *ui.Context, locked bool) {
 				for j, r := range g.Rows {
 					ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 						excluded := r.Kind == "not"
-						marathonDangerToggle(c, a.tr("排除"), excluded).Disabled(locked).OnClick(func() {
+						marathonDangerToggle(c, a.tr("排除"), excluded, locked).OnClick(func() {
 							if excluded {
 								g.Rows[j] = r.Rule.Clone()
 							} else {
@@ -222,11 +222,11 @@ func (a *application) filterGroupsView(c *ui.Context, locked bool) {
 				ui.Row(c).Wrap().AlignItems(ui.Center).Gap(8).Children(func() {
 					marathonSegmentedTrack(c, func() {
 						for k, key := range []string{"路径前缀", "扩展名", "通配符"} {
-							porcelainCompactSegment(c, a.tr(key), g.Kind == k).Disabled(locked).OnClick(func() { g.Kind = k })
+							porcelainCompactSegment(c, a.tr(key), g.Kind == k, locked).OnClick(func() { g.Kind = k })
 						}
 					})
 					ui.TextInput(c, &g.Input).FontSize(13).Label(a.tr("新规则")).Placeholder([]string{"photos/2024", "jpg", "**/*.png"}[g.Kind]).Grow(1).Shrink(1).MinWidth(100).Height(32).MaxLength(8192).ReadOnly(locked)
-					ribbonInkButton(c, a.tr("添加")).Height(32).Disabled(locked || strings.TrimSpace(g.Input) == "" || len(g.Rows) >= 128).OnClick(func() { a.addFilterRule(i) })
+					ribbonInkButton(c, a.tr("添加"), locked || strings.TrimSpace(g.Input) == "" || len(g.Rows) >= 128).Height(32).OnClick(func() { a.addFilterRule(i) })
 				})
 				if a.sourcePreview.phase == previewReady && a.sourcePreview.result != nil {
 					ui.Text(c, a.tr("源扩展名：点击添加到此组")).FontSize(12).TextColor(porcelain.TextMuted)

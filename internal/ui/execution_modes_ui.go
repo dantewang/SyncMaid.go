@@ -165,8 +165,8 @@ func (a *application) destinationModeView(c *ui.Context, locked bool) {
 						ui.Row(c).FillWidth().Wrap().AlignItems(ui.Center).Gap(10).Children(func() {
 							ui.Text(c, a.tr("镜像删除策略")).FontSize(12).FontWeight(700).TextColor(marathonBlack)
 							marathonSegmentedTrack(c, func() {
-								porcelainCompactSegment(c, a.tr("回收站"), syncengine.DestinationDeleteMode(d) == taskconfig.Recycle).Disabled(locked).OnClick(func() { a.setDestinationMode(taskconfig.Mirror, taskconfig.Recycle) })
-								porcelainCompactSegment(c, a.tr("永久删除"), syncengine.DestinationDeleteMode(d) == taskconfig.Permanent).Disabled(locked).OnClick(func() { a.setDestinationMode(taskconfig.Mirror, taskconfig.Permanent) })
+								porcelainCompactSegment(c, a.tr("回收站"), syncengine.DestinationDeleteMode(d) == taskconfig.Recycle, locked).OnClick(func() { a.setDestinationMode(taskconfig.Mirror, taskconfig.Recycle) })
+								porcelainCompactSegment(c, a.tr("永久删除"), syncengine.DestinationDeleteMode(d) == taskconfig.Permanent, locked).OnClick(func() { a.setDestinationMode(taskconfig.Mirror, taskconfig.Permanent) })
 							})
 						})
 						if syncengine.DestinationDeleteMode(d) == taskconfig.Recycle && a.destinationRecycleUnsupported(d) {
@@ -177,14 +177,14 @@ func (a *application) destinationModeView(c *ui.Context, locked bool) {
 						}
 						ui.Row(c).FillWidth().Wrap().AlignItems(ui.Center).Gap(8).Children(func() {
 							ui.Text(c, a.tr("大规模删除确认阈值")).FontSize(12).FontWeight(700).TextColor(marathonBlack)
-							marathonLightToggle(c, "?", a.manual.mirrorThresholdHelpOpen).Height(24).Padding(0, 7).Label(a.tr("阈值规则说明")).Tooltip(a.tr("阈值规则说明")).Disabled(locked).OnClick(func() {
+							marathonLightToggle(c, "?", a.manual.mirrorThresholdHelpOpen, locked).Height(24).Padding(0, 7).Label(a.tr("阈值规则说明")).Tooltip(a.tr("阈值规则说明")).OnClick(func() {
 								a.manual.mirrorThresholdHelpOpen = !a.manual.mirrorThresholdHelpOpen
 							})
 							marathonSegmentedTrack(c, func() {
-								porcelainCompactSegment(c, "25%", validCustom && currentPct == 25).Disabled(locked).OnClick(func() { a.setMirrorThreshold(25) })
-								porcelainCompactSegment(c, a.tr("50% 推荐"), validCustom && currentPct == 50).Disabled(locked).OnClick(func() { a.setMirrorThreshold(50) })
-								porcelainCompactSegment(c, "75%", validCustom && currentPct == 75).Disabled(locked).OnClick(func() { a.setMirrorThreshold(75) })
-								porcelainCompactSegment(c, a.tr("关闭 (0%)"), validCustom && currentPct == 0).Disabled(locked).OnClick(func() { a.setMirrorThreshold(0) })
+								porcelainCompactSegment(c, "25%", validCustom && currentPct == 25, locked).OnClick(func() { a.setMirrorThreshold(25) })
+								porcelainCompactSegment(c, a.tr("50% 推荐"), validCustom && currentPct == 50, locked).OnClick(func() { a.setMirrorThreshold(50) })
+								porcelainCompactSegment(c, "75%", validCustom && currentPct == 75, locked).OnClick(func() { a.setMirrorThreshold(75) })
+								porcelainCompactSegment(c, a.tr("关闭 (0%)"), validCustom && currentPct == 0, locked).OnClick(func() { a.setMirrorThreshold(0) })
 							})
 							ui.Text(c, a.tr("自定义")).FontSize(12).TextColor(porcelain.TextMuted)
 							customBorder, customBg := porcelain.Border, porcelain.Surface
@@ -331,14 +331,14 @@ func (a *application) mirrorPreviewView(c *ui.Context) {
 					ui.Row(c).Wrap().Gap(8).Children(func() {
 						if hasDirs {
 							marathonSegmentedTrack(c, func() {
-								porcelainCompactSegment(c, a.tr("多余文件 (%d)", len(p.Paths)), !showDirs).OnClick(func() { a.manual.mirrorPreviewTabDirs = false })
-								porcelainCompactSegment(c, a.tr("多余空目录 (%d)", len(p.Dirs)), showDirs).OnClick(func() { a.manual.mirrorPreviewTabDirs = true })
+								porcelainCompactSegment(c, a.tr("多余文件 (%d)", len(p.Paths)), !showDirs, false).OnClick(func() { a.manual.mirrorPreviewTabDirs = false })
+								porcelainCompactSegment(c, a.tr("多余空目录 (%d)", len(p.Dirs)), showDirs, false).OnClick(func() { a.manual.mirrorPreviewTabDirs = true })
 							})
 						}
 						if !showDirs && large {
 							marathonSegmentedTrack(c, func() {
-								porcelainCompactSegment(c, a.tr("按目录汇总"), !a.manual.mirrorShowAll).OnClick(func() { a.manual.mirrorShowAll = false })
-								porcelainCompactSegment(c, a.tr("全部路径"), a.manual.mirrorShowAll).OnClick(func() { a.manual.mirrorShowAll = true })
+								porcelainCompactSegment(c, a.tr("按目录汇总"), !a.manual.mirrorShowAll, false).OnClick(func() { a.manual.mirrorShowAll = false })
+								porcelainCompactSegment(c, a.tr("全部路径"), a.manual.mirrorShowAll, false).OnClick(func() { a.manual.mirrorShowAll = true })
 							})
 						}
 					})
@@ -393,7 +393,7 @@ func (a *application) mirrorPreviewView(c *ui.Context) {
 				confirmLabel := a.tr("确认本次移除")
 				confirmBtn := ui.ButtonBase(c).Label(confirmLabel).Radius(0).MinWidth(180).FillHeight().Padding(0, 24)
 				bg, fg, border := marathonBlack, marathonMirror, marathonBlack
-				if confirmBtn.Hovered() || confirmBtn.Pressed() {
+				if canHover(confirmBtn) || confirmBtn.Pressed() {
 					border = marathonWhite
 				}
 				confirmBtn.Border(3, border).Background(bg).TextColor(fg).Children(func() {
@@ -464,12 +464,12 @@ func (a *application) moveOptionsView(c *ui.Context, locked bool) {
 				ui.Text(c, a.tr("Move冲突处理：保留源，或在扩展名前加编号；都不覆盖已有文件。")).FontSize(12).FontWeight(700).TextColor(porcelain.TextMuted)
 				ui.Row(c).FillWidth().Wrap().AlignItems(ui.Center).Gap(10).Children(func() {
 					marathonSegmentedTrack(c, func() {
-						porcelainSegment(c, a.tr("保留源"), d.Collision == "" || d.Collision == taskconfig.Skip).Disabled(locked).OnClick(func() { a.setMoveCollision(taskconfig.Skip) })
-						porcelainSegment(c, a.tr("加编号"), d.Collision == taskconfig.Suffix).Disabled(locked).OnClick(func() { a.setMoveCollision(taskconfig.Suffix) })
+						porcelainSegment(c, a.tr("保留源"), d.Collision == "" || d.Collision == taskconfig.Skip, locked).OnClick(func() { a.setMoveCollision(taskconfig.Skip) })
+						porcelainSegment(c, a.tr("加编号"), d.Collision == taskconfig.Suffix, locked).OnClick(func() { a.setMoveCollision(taskconfig.Suffix) })
 					})
 					marathonSegmentedTrack(c, func() {
-						porcelainSegment(c, a.tr("保留目录结构"), !d.Flatten).Disabled(locked).OnClick(func() { a.setMoveFlatten(false) })
-						porcelainSegment(c, a.tr("平铺到目标根目录"), d.Flatten).Disabled(locked).OnClick(func() { a.setMoveFlatten(true) })
+						porcelainSegment(c, a.tr("保留目录结构"), !d.Flatten, locked).OnClick(func() { a.setMoveFlatten(false) })
+						porcelainSegment(c, a.tr("平铺到目标根目录"), d.Flatten, locked).OnClick(func() { a.setMoveFlatten(true) })
 					})
 				})
 			})

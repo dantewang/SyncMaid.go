@@ -250,7 +250,7 @@ func (a *application) topologyView(c *ui.Context) {
 						ui.Image(c, maidAvatar).Size(44, 44)
 					}
 					ui.Text(c, a.tr("暂无同步任务")).TextColor(porcelain.TextMuted)
-					ribbonInkButton(c, "+ "+a.tr("新建任务")).Disabled(!a.canCreateTask()).OnClick(func() {
+					ribbonInkButton(c, "+ "+a.tr("新建任务"), !a.canCreateTask()).OnClick(func() {
 						a.topologyOpen = false
 						a.newManual()
 						a.cards.editor = true
@@ -314,7 +314,7 @@ func (a *application) topologyView(c *ui.Context) {
 			backLabel := "← " + a.tr("返回任务")
 			backBtn := ui.ButtonBase(c).Label(backLabel).Radius(0).MinWidth(164).FillHeight().Padding(0, 22)
 			bg, fg, border := marathonBlack, marathonWhite, marathonBlack
-			if backBtn.Hovered() || backBtn.Pressed() {
+			if canHover(backBtn) || backBtn.Pressed() {
 				fg = marathonAccent
 				border = marathonWhite
 			}

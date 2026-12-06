@@ -254,7 +254,7 @@ func (a *application) destinationWorkspaceView(c *ui.Context) {
 		ui.Column(c).Grow(1).Shrink(1).MinHeight(0).FillWidth().Background(marathonWhite).Border(1, porcelain.Border).Gap(0).Children(func() {
 			// Breadcrumb Header Strip (Pitch-Black bar matching prototype renderInlineDestinationEditor)
 			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(10).Padding(10, 20).Background(marathonBlack).Children(func() {
-				marathonDarkButton(c, "← "+a.tr("返回目标列表")).Disabled(s.busy()).OnClick(func() {
+				marathonDarkButton(c, "← "+a.tr("返回目标列表"), s.busy()).OnClick(func() {
 					a.cancelDestination(s.targetID)
 					a.closeTaskEditor()
 				})
@@ -296,7 +296,7 @@ func (a *application) destinationWorkspaceView(c *ui.Context) {
 					a.cancelDestination(s.targetID)
 					a.closeTaskEditor()
 				})
-				ribbonInkButton(c, a.tr("保存")).Disabled(locked || a.taskError != nil || hasDestOverlap).OnClick(func() {
+				ribbonInkButton(c, a.tr("保存"), locked || a.taskError != nil || hasDestOverlap).OnClick(func() {
 					if a.acceptDestination(s.targetID) {
 						a.createManual()
 					}
