@@ -305,69 +305,90 @@ func (a *application) mirrorPreviewView(c *ui.Context) {
 	}
 	hasDirs := len(p.Dirs) > 0
 	showDirs := hasDirs && a.manual.mirrorPreviewTabDirs
-	ui.Column(c).Grow(1).FillWidth().Gap(12).Padding(16).Children(func() {
-		if hasDirs {
-			ui.Text(c, a.tr("确认本次Mirror：%s · %s · %d个文件 · %d个空目录", p.Name, action, len(p.Paths), len(p.Dirs))).FontSize(17).Bold()
-		} else {
-			ui.Text(c, fmt.Sprintf(a.tr("确认本次Mirror：%s · %s · %d个文件"), p.Name, action, len(p.Paths))).FontSize(17).Bold()
-		}
-		porcelainPath(c, p.Target)
-		large := len(p.Paths) > 20
-		if hasDirs || large {
-			ui.Row(c).Gap(6).Children(func() {
-				if hasDirs {
-					porcelainSegment(c, a.tr("多余文件 (%d)", len(p.Paths)), !showDirs).OnClick(func() { a.manual.mirrorPreviewTabDirs = false })
-					porcelainSegment(c, a.tr("多余空目录 (%d)", len(p.Dirs)), showDirs).OnClick(func() { a.manual.mirrorPreviewTabDirs = true })
-				}
-				if !showDirs && large {
-					porcelainSegment(c, a.tr("按目录汇总"), !a.manual.mirrorShowAll).OnClick(func() { a.manual.mirrorShowAll = false })
-					porcelainSegment(c, a.tr("全部路径"), a.manual.mirrorShowAll).OnClick(func() { a.manual.mirrorShowAll = true })
-				}
-			})
-		}
-		porcelainScroll(c, &a.scrolls.mirrorConfirm, func() {
-			ui.Column(c).FillWidth().Padding(10).Gap(4).Children(func() {
-				if showDirs {
-					limit := len(p.Dirs)
-					if limit > 200 {
-						limit = 200
+	ui.Column(c).Fill().Background(marathonBlack).AlignItems(ui.Center).Justify(ui.Center).Padding(24).Children(func() {
+		ui.Column(c).Grow(1).Shrink(1).MinHeight(0).FillWidth().MaxWidth(920).Gap(0).Children(func() {
+			// Standard White NotchCard Body
+			ui.Column(c).Grow(1).Shrink(1).MinHeight(0).FillWidth().Background(marathonWhite).Padding(20, 24, 16, 24).Gap(12).Children(func() {
+				ui.Row(c).FillWidth().Wrap().AlignItems(ui.Center).Gap(10).Children(func() {
+					marathonBadge(c, "MIRROR", marathonMirror, marathonWhite)
+					if hasDirs {
+						ui.Text(c, a.tr("确认本次Mirror：%s · %s · %d个文件 · %d个空目录", p.Name, action, len(p.Paths), len(p.Dirs))).FontSize(17).FontWeight(700).TextColor(marathonBlack).Grow(1).Shrink(1).MinWidth(0)
+					} else {
+						ui.Text(c, fmt.Sprintf(a.tr("确认本次Mirror：%s · %s · %d个文件"), p.Name, action, len(p.Paths))).FontSize(17).FontWeight(700).TextColor(marathonBlack).Grow(1).Shrink(1).MinWidth(0)
 					}
-					for _, dirPath := range p.Dirs[:limit] {
-						ui.Text(c, dirPath).Font("Consolas").FontSize(13)
-					}
-					if limit < len(p.Dirs) {
-						ui.Text(c, a.tr("仅显示前 %d / 共 %d 项", limit, len(p.Dirs))).FontSize(12).TextColor(porcelain.TextMuted)
-					}
-					return
-				}
-				if large && !a.manual.mirrorShowAll {
-					for _, g := range groupMirrorPaths(p.Paths) {
-						dirLabel := g.Dir
-						if dirLabel == "(root)" {
-							dirLabel = a.tr("(根目录)")
+				})
+				porcelainPath(c, p.Target)
+				large := len(p.Paths) > 20
+				if hasDirs || large {
+					ui.Row(c).Gap(6).Children(func() {
+						if hasDirs {
+							porcelainSegment(c, a.tr("多余文件 (%d)", len(p.Paths)), !showDirs).OnClick(func() { a.manual.mirrorPreviewTabDirs = false })
+							porcelainSegment(c, a.tr("多余空目录 (%d)", len(p.Dirs)), showDirs).OnClick(func() { a.manual.mirrorPreviewTabDirs = true })
 						}
-						ui.Row(c).FillWidth().Padding(4, 0).BorderWidth(0, 0, 1, 0).BorderColor(porcelain.Border).Children(func() {
-							ui.Text(c, dirLabel).Font("Consolas").FontSize(13).Grow(1)
-							ui.Text(c, fmt.Sprintf("%d", g.Count)).FontSize(13).TextColor(porcelain.TextMuted)
-						})
-					}
-					return
+						if !showDirs && large {
+							porcelainSegment(c, a.tr("按目录汇总"), !a.manual.mirrorShowAll).OnClick(func() { a.manual.mirrorShowAll = false })
+							porcelainSegment(c, a.tr("全部路径"), a.manual.mirrorShowAll).OnClick(func() { a.manual.mirrorShowAll = true })
+						}
+					})
 				}
-				limit := len(p.Paths)
-				if large && limit > 200 {
-					limit = 200
-				}
-				for _, itemPath := range p.Paths[:limit] {
-					ui.Text(c, itemPath).Font("Consolas").FontSize(13)
-				}
-				if limit < len(p.Paths) {
-					ui.Text(c, a.tr("仅显示前 %d / 共 %d 项", limit, len(p.Paths))).FontSize(12).TextColor(porcelain.TextMuted)
-				}
+				porcelainScroll(c, &a.scrolls.mirrorConfirm, func() {
+					ui.Column(c).FillWidth().Padding(10, 12).Gap(4).Children(func() {
+						if showDirs {
+							limit := len(p.Dirs)
+							if limit > 200 {
+								limit = 200
+							}
+							for _, dirPath := range p.Dirs[:limit] {
+								ui.Text(c, dirPath).Font("Consolas").FontSize(13)
+							}
+							if limit < len(p.Dirs) {
+								ui.Text(c, a.tr("仅显示前 %d / 共 %d 项", limit, len(p.Dirs))).FontSize(12).TextColor(porcelain.TextMuted)
+							}
+							return
+						}
+						if large && !a.manual.mirrorShowAll {
+							for _, g := range groupMirrorPaths(p.Paths) {
+								dirLabel := g.Dir
+								if dirLabel == "(root)" {
+									dirLabel = a.tr("(根目录)")
+								}
+								ui.Row(c).FillWidth().Padding(4, 0).BorderWidth(0, 0, 1, 0).BorderColor(marathonHairline).Children(func() {
+									ui.Text(c, dirLabel).Font("Consolas").FontSize(13).Grow(1)
+									ui.Text(c, fmt.Sprintf("%d", g.Count)).FontSize(13).TextColor(porcelain.TextMuted)
+								})
+							}
+							return
+						}
+						limit := len(p.Paths)
+						if large && limit > 200 {
+							limit = 200
+						}
+						for _, itemPath := range p.Paths[:limit] {
+							ui.Text(c, itemPath).Font("Consolas").FontSize(13)
+						}
+						if limit < len(p.Paths) {
+							ui.Text(c, a.tr("仅显示前 %d / 共 %d 项", limit, len(p.Paths))).FontSize(12).TextColor(porcelain.TextMuted)
+						}
+					})
+				}).Grow(1).Shrink(1).MinHeight(0).FillWidth().Border(1, porcelain.Border).Background(marathonSoft)
 			})
-		}).Grow(1).FillWidth().Border(1, porcelain.Border).Background(porcelain.Surface)
-		ui.Row(c).FillWidth().Justify(ui.End).Gap(8).Children(func() {
-			porcelainButton(c, a.tr("取消本次移除")).OnClick(func() { a.answerMirror(false) })
-			ribbonDangerButton(c, a.tr("确认本次移除")).OnClick(func() { a.answerMirror(true) })
+
+			// Foot row: White foot-left + 52px Pitch-Black Danger Notch CTA "确认本次移除"
+			ui.Row(c).FillWidth().MinHeight(52).AlignItems(ui.Stretch).Gap(0).Children(func() {
+				ui.Row(c).Grow(1).Shrink(1).MinWidth(0).Background(marathonWhite).BorderWidth(1, 0, 0, 0).BorderColor(marathonHairline).Padding(10, 24).AlignItems(ui.Center).Gap(8).Children(func() {
+					porcelainButton(c, a.tr("取消本次移除")).OnClick(func() { a.answerMirror(false) })
+				})
+				confirmLabel := a.tr("确认本次移除")
+				confirmBtn := ui.ButtonBase(c).Label(confirmLabel).Radius(0).MinWidth(180).Height(52).Padding(0, 24)
+				bg, fg := marathonBlack, marathonWhite
+				if confirmBtn.Hovered() || confirmBtn.Pressed() {
+					bg = marathonMirror
+					confirmBtn = confirmBtn.Border(2, marathonWhite)
+				}
+				confirmBtn.Background(bg).TextColor(fg).Children(func() {
+					ui.Text(c, confirmLabel).Font("Consolas").FontSize(14).FontWeight(700).TextColor(fg)
+				}).OnClick(func() { a.answerMirror(true) })
+			})
 		})
 	})
 }

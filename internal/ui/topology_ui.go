@@ -41,7 +41,7 @@ func topologyDestColor(kind taskconfig.TaskKind, d taskconfig.Destination) ui.Co
 		return ribbonMove
 	}
 	if d.Strategy == taskconfig.Mirror {
-		return porcelain.Warning
+		return marathonMirror
 	}
 	return ribbonBlue
 }
@@ -221,87 +221,108 @@ func (a *application) findCascadeChildren(t taskconfig.Task, d taskconfig.Destin
 }
 
 func (a *application) topologyView(c *ui.Context) {
-	ui.Column(c).Grow(1).FillHeight().Gap(12).Padding(16).Children(func() {
-		ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(12).Children(func() {
-			ui.Text(c, a.tr("拓扑")).FontSize(18).FontWeight(600).Grow(1)
-			ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
-				for _, item := range []struct {
-					label string
-					color ui.Color
-				}{
-					{"Sync", ribbonBlue},
-					{"Move", ribbonMove},
-					{"Mirror", porcelain.Warning},
-				} {
-					ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
-						ui.Box(c).Size(10, 3).Background(item.color)
-						ui.Text(c, item.label).FontSize(12).TextColor(porcelain.TextMuted)
-					})
-				}
-			})
-		})
-		ui.Box(c).Height(1).FillWidth().Background(porcelain.Border)
-
-		if a.tasks == nil || len(a.tasks.Tasks) == 0 {
-			ui.Column(c).Grow(1).FillWidth().AlignItems(ui.Center).Justify(ui.Center).Gap(10).Children(func() {
-				if maidAvatar != nil {
-					ui.Image(c, maidAvatar).Size(44, 44)
-				}
-				ui.Text(c, a.tr("暂无同步任务")).TextColor(porcelain.TextMuted)
-				ribbonInkButton(c, "+ "+a.tr("新建任务")).Disabled(!a.canCreateTask()).OnClick(func() {
-					a.topologyOpen = false
-					a.newManual()
-					a.cards.editor = true
-					a.cards.destinations = false
+	ui.Column(c).Fill().Background(marathonBlack).Gap(0).Children(func() {
+		// Full-bleed White NotchCard body
+		ui.Column(c).Grow(1).Shrink(1).MinHeight(0).FillWidth().Background(marathonWhite).Gap(12).Padding(16, 20, 12, 20).Children(func() {
+			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(12).Children(func() {
+				ui.Text(c, a.tr("拓扑")).FontSize(20).FontWeight(700).TextColor(marathonBlack).Grow(1)
+				ui.Row(c).Gap(14).AlignItems(ui.Center).Children(func() {
+					for _, item := range []struct {
+						label string
+						color ui.Color
+					}{
+						{"Sync", ribbonBlue},
+						{"Move", ribbonMove},
+						{"Mirror", marathonMirror},
+					} {
+						ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
+							ui.Box(c).Size(12, 4).Background(item.color)
+							ui.Text(c, item.label).Font("Consolas").FontSize(12).FontWeight(600).TextColor(porcelain.TextMuted)
+						})
+					}
 				})
 			})
-			return
-		}
+			ui.Box(c).Height(1).FillWidth().Background(marathonHairline)
 
-		layout := buildTopologyLayout(a.tasks.Tasks)
-		ui.ScrollBoth(c).Grow(1).FillWidth().Border(1, porcelain.Border).Background(ribbonSidebarBg).Children(func() {
-			ui.Box(c).Size(layout.Width, layout.Height).Draw(func(p *ui.Painter, r ui.Rect) {
-				gridColor := ui.Color{R: 212, G: 212, B: 216, A: 110}
-				for x := r.X + 24; x < r.X+r.W; x += 24 {
-					p.Line(x, r.Y, x, r.Y+r.H, 1, gridColor)
-				}
-				for y := r.Y + 24; y < r.Y+r.H; y += 24 {
-					p.Line(r.X, y, r.X+r.W, y, 1, gridColor)
-				}
-				for _, e := range layout.Edges {
-					x1, y1 := r.X+e.X1, r.Y+e.Y1
-					x2, y2 := r.X+e.X2, r.Y+e.Y2
-					midX := (x1 + x2) / 2
-					path := new(ui.Path).MoveTo(x1, y1).CubeTo(midX, y1, midX, y2, x2-5, y2)
-					if e.Dashed {
-						path = path.Dash(0, 5, 4)
+			if a.tasks == nil || len(a.tasks.Tasks) == 0 {
+				ui.Column(c).Grow(1).FillWidth().AlignItems(ui.Center).Justify(ui.Center).Gap(10).Children(func() {
+					if maidAvatar != nil {
+						ui.Image(c, maidAvatar).Size(44, 44)
 					}
-					p.StrokePath(path, 1.6, e.Color)
-					arrow := new(ui.Path).MoveTo(x2, y2).LineTo(x2-7, y2-4).LineTo(x2-7, y2+4).Close()
-					p.FillPath(arrow, e.Color)
-					if e.CascadeLabel != "" {
-						p.Text(midX-28, min(y1, y2)-14, "↳ "+e.CascadeLabel, 12, ribbonBlue)
-					}
-				}
-			}).Children(func() {
-				for _, n := range layout.Nodes {
-					node := n
-					btn := ui.ButtonBase(c).Absolute().Left(node.X).Top(node.Y).Size(node.W, node.H).Label(node.Title).Background(porcelain.Surface).Border(1, porcelain.Border).Padding(6, 10)
-					btn = btn.DrawOver(func(p *ui.Painter, r ui.Rect) {
-						p.Fill(ui.Rect{X: r.X, Y: r.Y, W: 3, H: r.H}, node.Accent, 0)
-					})
-					btn.Children(func() {
-						ui.Column(c).FillWidth().Gap(2).Padding(0, 0, 0, 4).Children(func() {
-							ui.Text(c, node.Title).FontSize(13).FontWeight(600).SingleLine().Ellipsis("…")
-							ui.Text(c, node.Subtitle).Font("Consolas").FontSize(12).TextColor(porcelain.TextMuted).SingleLine().Ellipsis("…")
-						})
-					}).Disabled(!a.canSwitchTask()).OnClick(func() {
+					ui.Text(c, a.tr("暂无同步任务")).TextColor(porcelain.TextMuted)
+					ribbonInkButton(c, "+ "+a.tr("新建任务")).Disabled(!a.canCreateTask()).OnClick(func() {
 						a.topologyOpen = false
-						a.historyOpen = false
-						a.settingsOpen = false
-						a.selectManual(node.TaskID)
+						a.newManual()
+						a.cards.editor = true
+						a.cards.destinations = false
 					})
-				}
+				})
+				return
+			}
+
+			layout := buildTopologyLayout(a.tasks.Tasks)
+			ui.ScrollBoth(c).Grow(1).FillWidth().Border(1, porcelain.Border).Background(marathonSoft).Children(func() {
+				ui.Box(c).Size(layout.Width, layout.Height).Draw(func(p *ui.Painter, r ui.Rect) {
+					gridColor := ui.Color{R: 207, G: 211, B: 203, A: 120}
+					for x := r.X + 24; x < r.X+r.W; x += 24 {
+						p.Line(x, r.Y, x, r.Y+r.H, 1, gridColor)
+					}
+					for y := r.Y + 24; y < r.Y+r.H; y += 24 {
+						p.Line(r.X, y, r.X+r.W, y, 1, gridColor)
+					}
+					for _, e := range layout.Edges {
+						x1, y1 := r.X+e.X1, r.Y+e.Y1
+						x2, y2 := r.X+e.X2, r.Y+e.Y2
+						midX := (x1 + x2) / 2
+						path := new(ui.Path).MoveTo(x1, y1).CubeTo(midX, y1, midX, y2, x2-5, y2)
+						if e.Dashed {
+							path = path.Dash(0, 5, 4)
+						}
+						p.StrokePath(path, 1.8, e.Color)
+						arrow := new(ui.Path).MoveTo(x2, y2).LineTo(x2-7, y2-4).LineTo(x2-7, y2+4).Close()
+						p.FillPath(arrow, e.Color)
+						if e.CascadeLabel != "" {
+							p.Text(midX-28, min(y1, y2)-14, "↳ "+e.CascadeLabel, 12, ribbonBlue)
+						}
+					}
+				}).Children(func() {
+					for _, n := range layout.Nodes {
+						node := n
+						btn := ui.ButtonBase(c).Absolute().Left(node.X).Top(node.Y).Size(node.W, node.H).Label(node.Title).Background(marathonWhite).Border(1, porcelain.Border).Padding(6, 10)
+						btn = btn.DrawOver(func(p *ui.Painter, r ui.Rect) {
+							p.Fill(ui.Rect{X: r.X, Y: r.Y, W: 5, H: r.H}, node.Accent, 0)
+						})
+						btn.Children(func() {
+							ui.Column(c).FillWidth().Gap(2).Padding(0, 0, 0, 6).Children(func() {
+								ui.Text(c, node.Title).FontSize(13).FontWeight(700).SingleLine().Ellipsis("…")
+								ui.Text(c, node.Subtitle).Font("Consolas").FontSize(12).TextColor(porcelain.TextMuted).SingleLine().Ellipsis("…")
+							})
+						}).Disabled(!a.canSwitchTask()).OnClick(func() {
+							a.topologyOpen = false
+							a.historyOpen = false
+							a.settingsOpen = false
+							a.selectManual(node.TaskID)
+						})
+					}
+				})
+			})
+		})
+
+		// Foot row: White foot-left + Pitch-Black Notch CTA "← 返回任务"
+		ui.Row(c).FillWidth().Height(48).AlignItems(ui.Stretch).Gap(0).Children(func() {
+			ui.Box(c).Grow(1).FillHeight().Background(marathonWhite)
+			backLabel := "← " + a.tr("返回任务")
+			backBtn := ui.ButtonBase(c).Label(backLabel).Radius(0).MinWidth(164).Height(48).Padding(0, 22)
+			bg, fg := marathonBlack, marathonWhite
+			if backBtn.Hovered() || backBtn.Pressed() {
+				bg = marathonDarkCtrl
+				fg = marathonAccent
+				backBtn = backBtn.Border(2, marathonWhite)
+			}
+			backBtn.Background(bg).TextColor(fg).Children(func() {
+				ui.Text(c, backLabel).Font("Consolas").FontSize(14).FontWeight(700).TextColor(fg)
+			}).OnClick(func() {
+				a.topologyOpen = false
 			})
 		})
 	})

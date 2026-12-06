@@ -386,11 +386,13 @@ func (a *application) sourcePreviewTargetView(c *ui.Context, id taskconfig.ID) {
 
 func (a *application) sourcePreviewTaskPanel(c *ui.Context) {
 	p := &a.sourcePreview
-	ui.Column(c).FillHeight().FillWidth().Background(ribbonSidebarBg).Gap(0).Children(func() {
+	ui.Column(c).FillHeight().FillWidth().Background(marathonWhite).Gap(0).Children(func() {
+		// 4px Electric Blue Top Accent Bar
+		ui.Box(c).Height(4).FillWidth().Background(marathonAccent)
 		// Header
-		ui.Column(c).FillWidth().Padding(10, 14).Gap(3).Background(ribbonSidebarBg).Children(func() {
+		ui.Column(c).FillWidth().Padding(10, 14).Gap(3).Background(marathonWhite).Children(func() {
 			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(6).Children(func() {
-				ui.Text(c, a.tr("源预览")).FontSize(13).FontWeight(600).Grow(1)
+				ui.Text(c, a.tr("源预览")).FontSize(13).FontWeight(700).TextColor(marathonBlack).Grow(1)
 				if p.job != nil {
 					porcelainCompactButton(c, a.tr("取消")).Disabled(p.phase == previewStopping).OnClick(p.invalidate)
 				} else {
@@ -491,9 +493,9 @@ func (a *application) sourcePreviewTaskPanel(c *ui.Context) {
 									a.selectPreviewPath(fp)
 								})
 								if hits[fp] {
-									ui.Text(c, a.tr("✓ 命中")).FontSize(12).FontWeight(600).TextColor(ribbonBlue).Padding(1, 5).Background(ribbonBlueSoft).Border(1, ribbonBlue).Shrink(0)
+									ui.Text(c, a.tr("✓ 命中")).FontSize(12).FontWeight(700).TextColor(ribbonBlue).Padding(1, 5).Background(marathonAccentTint).Border(1, marathonAccent).Shrink(0)
 								} else {
-									ui.Text(c, a.tr("✕ 未命中")).FontSize(12).TextColor(porcelain.TextMuted).Padding(1, 5).Background(porcelain.Surface).Border(1, porcelain.Border).Shrink(0)
+									ui.Text(c, a.tr("✕ 未命中")).FontSize(12).TextColor(porcelain.TextMuted).Padding(1, 5).Background(marathonSoft).Border(1, porcelain.Border).Shrink(0)
 								}
 							})
 							continue
@@ -524,10 +526,10 @@ func (a *application) sourcePreviewTaskPanel(c *ui.Context) {
 					if destTitle == "" {
 						destTitle = a.tr("目标")
 					}
-					ui.Column(c).FillWidth().Background(ribbonBlueSoft).BorderWidth(0, 0, 1, 0).BorderColor(porcelain.Border).Padding(8, 12).Gap(3).Children(func() {
+					ui.Column(c).FillWidth().Background(marathonAccentTint).BorderWidth(0, 0, 1, 0).BorderColor(porcelain.Border).Padding(8, 12).Gap(3).Children(func() {
 						ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(6).Children(func() {
-							ui.Text(c, a.tr("正在编辑：%s", destTitle)).FontSize(12).FontWeight(600).TextColor(ribbonBlue).Grow(1).Shrink(1).MinWidth(0).SingleLine().Ellipsis("…")
-							ui.Text(c, fmt.Sprintf("%d (%.1f%%)", sel.Count, pct)).Font("Consolas").FontSize(12).FontWeight(600).TextColor(ribbonBlue).Shrink(0)
+							ui.Text(c, a.tr("正在编辑：%s", destTitle)).FontSize(12).FontWeight(700).TextColor(marathonBlack).Grow(1).Shrink(1).MinWidth(0).SingleLine().Ellipsis("…")
+							ui.Text(c, fmt.Sprintf("%d (%.1f%%)", sel.Count, pct)).Font("Consolas").FontSize(12).FontWeight(700).TextColor(ribbonBlue).Shrink(0)
 						})
 						subHint := a.tr("当前为所有文件，点击下方扩展名可按扩展名筛选搜索")
 						if canToggleExt {
@@ -538,17 +540,17 @@ func (a *application) sourcePreviewTaskPanel(c *ui.Context) {
 
 					if len(r.Extensions) > 0 {
 						ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(6).Padding(8, 12, 4, 12).Children(func() {
-							ui.Text(c, a.tr("高频扩展名")).FontSize(12).FontWeight(600).Grow(1)
+							ui.Text(c, a.tr("高频扩展名")).FontSize(12).FontWeight(700).Grow(1)
 							if canToggleExt {
-								ui.Text(c, a.tr("+ 点击直接加入规则")).FontSize(12).TextColor(ribbonBlue).Shrink(0)
+								ui.Text(c, a.tr("+ 点击直接加入规则")).FontSize(12).FontWeight(600).TextColor(ribbonBlue).Shrink(0)
 							}
 						})
 						ui.Row(c).Wrap().Gap(6).Padding(4, 12, 10, 12).Children(func() {
 							for _, ext := range r.Extensions {
 								extText := ext.Text
-								bg, border, fg := porcelain.Surface, porcelain.Border, porcelain.Text
+								bg, border, fg := marathonSoft, porcelain.Border, marathonBlack
 								if canToggleExt && a.previewExtensionSelected(0, extText) {
-									bg, border, fg = ribbonBlue, ribbonBlue, porcelain.AccentText
+									bg, border, fg = marathonAccent, marathonBlack, marathonBlack
 								}
 								ui.ButtonBase(c).Label("."+extText).Padding(2, 6).Border(1, border).Background(bg).Children(func() {
 									ui.Text(c, fmt.Sprintf(".%s %d", extText, ext.Count)).Font("Consolas").FontSize(12).TextColor(fg)
@@ -563,8 +565,8 @@ func (a *application) sourcePreviewTaskPanel(c *ui.Context) {
 						})
 					}
 
-					ui.Row(c).FillWidth().Padding(6, 12).Background(ribbonRailBg).BorderWidth(1, 0, 1, 0).BorderColor(porcelain.Border).Children(func() {
-						ui.Text(c, a.tr("按目标实时分桶统计")).FontSize(12).FontWeight(600).TextColor(porcelain.TextMuted)
+					ui.Row(c).FillWidth().Padding(6, 12).Background(marathonSoft).BorderWidth(1, 0, 1, 0).BorderColor(porcelain.Border).Children(func() {
+						ui.Text(c, a.tr("按目标实时分桶统计")).FontSize(12).FontWeight(700).TextColor(porcelain.TextMuted)
 					})
 					a.renderPreviewBuckets(c, r, a.manual.targetID)
 					return
@@ -598,12 +600,12 @@ func (a *application) sourcePreviewTaskPanel(c *ui.Context) {
 									ui.Text(c, label).Font("Consolas").FontSize(12).Grow(1).SingleLine().Ellipsis("…")
 									ui.Text(c, fmt.Sprintf("%d · %s", dir.Files, formatPreviewBytes(dir.Bytes))).FontSize(12).TextColor(porcelain.TextMuted)
 								})
-								ui.Box(c).Height(3).FillWidth().Background(porcelain.Border).DrawOver(func(pt *ui.Painter, rc ui.Rect) {
+								ui.Box(c).Height(4).FillWidth().Background(marathonLightCtrl).DrawOver(func(pt *ui.Painter, rc ui.Rect) {
 									w := rc.W * ratio
 									if w > 0 && w < 3 {
 										w = 3
 									}
-									pt.Fill(ui.Rect{X: rc.X, Y: rc.Y, W: w, H: rc.H}, ribbonBlue, 0)
+									pt.Fill(ui.Rect{X: rc.X, Y: rc.Y, W: w, H: rc.H}, marathonAccent, 0)
 								})
 							})
 						})

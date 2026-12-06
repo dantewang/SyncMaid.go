@@ -124,25 +124,31 @@ func (a *application) canStartRun() bool                   { return a.canSwitchT
 func (a *application) taskEditorView(c *ui.Context, modalWidth float32) {
 	s := &a.manual
 	locked := s.busy() || a.isTaskRunning(s.id) || a.tasks == nil || a.selectedTaskIssue() != nil
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Padding(0, 0, 10, 0).Children(func() {
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Padding(12, 18).Background(marathonBlack).Children(func() {
 		heading := "编辑任务"
 		if s.id == "" {
 			heading = "新建任务"
 		}
-		ui.Text(c, a.tr(heading)).FontSize(16).Bold().Grow(1)
-		porcelainIcon(c, "×", a.tr("关闭编辑")).Border(0, ui.Transparent).OnClick(a.closeTaskEditor)
+		ui.Text(c, a.tr(heading)).FontSize(16).FontWeight(700).TextColor(marathonWhite).Grow(1)
+		closeBtn := ui.ButtonBase(c).Padding(0).Radius(0).Size(28, 28).Label(a.tr("关闭编辑")).Tooltip(a.tr("关闭编辑")).Shrink(0)
+		cbg := marathonDarkCtrl
+		if closeBtn.Hovered() || closeBtn.Pressed() {
+			cbg = marathonDarkHover
+		}
+		closeBtn.Background(cbg).Border(1, marathonBlackLine).TextColor(marathonWhite).Children(func() {
+			ui.Text(c, "×").Font("Consolas").FontSize(16).FontWeight(700).TextColor(marathonWhite)
+		}).OnClick(a.closeTaskEditor)
 	})
-	ui.Box(c).Height(1).FillWidth().Background(porcelain.Border)
 	if a.taskError != nil {
-		ui.Text(c, a.tr("任务文件不可用，已阻止保存与运行: ")+a.taskError.Error()).FontSize(12).TextColor(porcelain.Danger).Padding(6, 0, 0, 0)
-		ui.Text(c, a.tr("修复文件或备份问题后重新载入。不会以空列表覆盖。")).FontSize(12)
+		ui.Text(c, a.tr("任务文件不可用，已阻止保存与运行: ")+a.taskError.Error()).FontSize(12).TextColor(porcelain.Danger).Padding(8, 18, 0, 18)
+		ui.Text(c, a.tr("修复文件或备份问题后重新载入。不会以空列表覆盖。")).FontSize(12).Padding(2, 18, 0, 18)
 	}
 	if issue := a.selectedTaskIssue(); issue != nil {
-		ui.Text(c, a.tr("此任务不可运行或编辑: ")+issue.Error()).FontSize(12).TextColor(porcelain.Warning).Padding(6, 0, 0, 0)
+		ui.Text(c, a.tr("此任务不可运行或编辑: ")+issue.Error()).FontSize(12).TextColor(porcelain.Warning).Padding(8, 18, 0, 18)
 	}
 	sourceOverlap, hasSourceOverlap := a.sourceOverlapMessage()
 	porcelainScroll(c, &a.scrolls.taskModal, func() {
-		ui.Column(c).FillWidth().Gap(8).Padding(12, 0, 12, 0).Children(func() {
+		ui.Column(c).FillWidth().Gap(8).Padding(14, 18).Children(func() {
 			ui.Column(c).FillWidth().Gap(6).Children(func() {
 				ui.Text(c, a.tr("名称"))
 				ui.TextInput(c, &s.name).Height(32).Label(a.tr("任务名称")).ReadOnly(locked).OnChange(s.edited)
@@ -167,7 +173,7 @@ func (a *application) taskEditorView(c *ui.Context, modalWidth float32) {
 		})
 	}).Grow(1).Shrink(1).MinHeight(0).FillWidth()
 	ui.Box(c).Height(1).FillWidth().Background(porcelain.Border)
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Padding(10, 0, 0, 0).Children(func() {
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Padding(12, 18).Background(marathonSoft).Children(func() {
 		if s.id != "" {
 			ribbonDangerButton(c, a.tr("删除任务")).Disabled(locked || a.taskError != nil).OnClick(a.confirmDeleteManual)
 		}

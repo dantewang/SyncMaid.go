@@ -258,39 +258,7 @@ func (a *application) historyViewContent(c *ui.Context) {
 		a.historySelected = selected.Record.ID
 	}
 
-	ui.Column(c).Grow(1).FillHeight().Gap(0).Children(func() {
-		// Top audit toolbar
-		ui.Row(c).FillWidth().Wrap().AlignItems(ui.Center).Gap(8).Padding(12, 16).Background(porcelain.Surface).BorderWidth(0, 0, 1, 0).BorderColor(porcelain.Border).Children(func() {
-			ui.Text(c, a.tr("近期运行记录")).FontSize(18).FontWeight(600)
-			ui.Row(c).AlignItems(ui.Center).Gap(4).Children(func() {
-				porcelainSegment(c, a.tr("全部"), a.historyFilter == historyFilterAll).OnClick(func() {
-					a.historyFilter = historyFilterAll
-				})
-				porcelainSegment(c, a.tr("仅异常"), a.historyFilter == historyFilterAbnormal).OnClick(func() {
-					a.historyFilter = historyFilterAbnormal
-				})
-				porcelainSegment(c, a.tr("自动触发"), a.historyFilter == historyFilterAuto).OnClick(func() {
-					a.historyFilter = historyFilterAuto
-				})
-			})
-			if name := a.historyTaskFilterName(); name != "" {
-				porcelainCompactButton(c, a.tr("任务: %s", name)+" ×").Background(ribbonBlueSoft).Border(1, ribbonBlue).OnClick(func() {
-					a.historyTaskFilter = ""
-					a.historyHighlightDest = ""
-				})
-			}
-			ui.Box(c).Grow(1)
-			diagBtn := porcelainButton(c, a.tr("诊断详情"))
-			if a.historyDetails {
-				diagBtn = diagBtn.Background(ribbonBlueSoft).Border(1, ribbonBlue).TextColor(ribbonBlue)
-			}
-			diagBtn.OnClick(func() { a.historyDetails = !a.historyDetails })
-			porcelainButton(c, a.tr("刷新")).Disabled(a.logReading).OnClick(a.refreshDestinationLog)
-			porcelainPrimaryButton(c, a.tr("打开日志文件")).Disabled(!a.logFileAvailable || a.logReading).OnClick(func() {
-				a.openDestinationLogFile(mygo.Shell.OpenPath)
-			})
-		})
-
+	ui.Column(c).Grow(1).FillHeight().Background(marathonWhite).Gap(0).Children(func() {
 		if a.historyError != nil || a.logOpenError != nil {
 			ui.Column(c).FillWidth().Gap(4).Padding(8, 16).Background(ribbonWarnSoft).BorderWidth(0, 0, 1, 0).BorderColor(porcelain.Border).Children(func() {
 				if a.historyError != nil {
@@ -303,24 +271,41 @@ func (a *application) historyViewContent(c *ui.Context) {
 			})
 		}
 
-		if !hasSelected {
-			ui.Column(c).Grow(1).FillWidth().AlignItems(ui.Center).Justify(ui.Center).Gap(8).Padding(24).Children(func() {
-				ui.Text(c, a.tr("暂无可用运行记录。")).FontSize(14).TextColor(porcelain.TextMuted)
-				if a.historyTaskFilter != "" || a.historyFilter != historyFilterAll {
-					porcelainButton(c, a.tr("清除筛选")).OnClick(func() {
-						a.historyFilter = historyFilterAll
-						a.historyTaskFilter = ""
-						a.historyHighlightDest = ""
-					})
-				}
-			})
-			return
-		}
-
 		// Master-Detail Timeline Split
 		ui.Row(c).Grow(1).Shrink(1).MinHeight(0).FillWidth().Gap(0).Children(func() {
-			// Left: Timeline List
-			ui.Column(c).Width(248).FillHeight().Background(ribbonSidebarBg).Gap(0).Children(func() {
+			// Left: Timeline List (top padding 16px matches right Summary NotchCard)
+			ui.Column(c).Width(248).FillHeight().Background(marathonWhite).Gap(0).Children(func() {
+				ui.Column(c).FillWidth().Padding(16, 12, 12, 12).Gap(8).Children(func() {
+					ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(6).Children(func() {
+						ui.Text(c, a.tr("近期运行记录")).FontSize(16).FontWeight(700).TextColor(marathonBlack).Grow(1).SingleLine().Ellipsis("…")
+					})
+					ui.Row(c).FillWidth().Wrap().AlignItems(ui.Center).Gap(4).Children(func() {
+						porcelainSegment(c, a.tr("全部"), a.historyFilter == historyFilterAll).Padding(4, 8).OnClick(func() {
+							a.historyFilter = historyFilterAll
+						})
+						porcelainSegment(c, a.tr("仅异常"), a.historyFilter == historyFilterAbnormal).Padding(4, 8).OnClick(func() {
+							a.historyFilter = historyFilterAbnormal
+						})
+						porcelainSegment(c, a.tr("自动触发"), a.historyFilter == historyFilterAuto).Padding(4, 8).OnClick(func() {
+							a.historyFilter = historyFilterAuto
+						})
+					})
+					if name := a.historyTaskFilterName(); name != "" {
+						porcelainCompactButton(c, a.tr("任务: %s", name)+" ×").Background(marathonAccentTint).Border(1, marathonBlack).OnClick(func() {
+							a.historyTaskFilter = ""
+							a.historyHighlightDest = ""
+						})
+					}
+				})
+				ui.Box(c).Height(1).FillWidth().Background(marathonHairline)
+
+				if !hasSelected {
+					ui.Column(c).Grow(1).FillWidth().AlignItems(ui.Center).Justify(ui.Center).Gap(8).Padding(16).Children(func() {
+						ui.Text(c, a.tr("暂无可用运行记录。")).FontSize(13).TextColor(porcelain.TextMuted)
+					})
+					return
+				}
+
 				porcelainScroll(c, &a.scrolls.historyList, func() {
 					ui.Column(c).FillWidth().Gap(0).Children(func() {
 						for _, entry := range entries {
@@ -329,20 +314,22 @@ func (a *application) historyViewContent(c *ui.Context) {
 							isSelected := selected.Record.ID == id
 							outcomeColor := a.runOutcomeColor(entry.IsLive, r)
 							label := a.tr("查看 ") + r.Name + " · " + r.Started.Local().Format("01-02 15:04:05") + " · " + a.runOutcomeLabel(entry.IsLive, r)
-							btn := ui.ButtonBase(c).Label(label).Justify(ui.Start).FillWidth().Padding(10, 12).BorderWidth(0, 0, 1, 0).BorderColor(porcelain.Border)
+							btn := ui.ButtonBase(c).Label(label).Justify(ui.Start).FillWidth().Padding(10, 12).BorderWidth(0, 0, 1, 0).BorderColor(marathonHairline)
 							if isSelected {
-								btn = paintRibbonStripe(btn.Background(porcelain.Surface))
+								btn = paintRibbonStripe(btn.Background(marathonAccentTint))
 							} else if btn.Hovered() {
-								btn = btn.Background(porcelain.SurfaceHover)
+								btn = btn.Background(marathonSoft)
+							} else {
+								btn = btn.Background(marathonWhite)
 							}
 							btn.Children(func() {
 								ui.Column(c).FillWidth().Gap(4).Children(func() {
 									ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(6).Children(func() {
-										ui.Text(c, r.Name).FontSize(13).FontWeight(600).Grow(1).Shrink(1).MinWidth(0).SingleLine().Ellipsis("…")
+										ui.Text(c, r.Name).FontSize(13).FontWeight(700).Grow(1).Shrink(1).MinWidth(0).SingleLine().Ellipsis("…")
 										if entry.DeletedTask {
 											ui.Text(c, a.tr("已删除")).FontSize(11).TextColor(porcelain.TextMuted)
 										}
-										ui.Text(c, a.runOutcomeLabel(entry.IsLive, r)).FontSize(12).FontWeight(600).TextColor(outcomeColor).Shrink(0)
+										ui.Text(c, a.runOutcomeLabel(entry.IsLive, r)).FontSize(12).FontWeight(700).TextColor(outcomeColor).Shrink(0)
 									})
 									ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(6).Children(func() {
 										ui.Text(c, r.Started.Local().Format("01-02 15:04:05")).Font("Consolas").FontSize(12).TextColor(porcelain.TextMuted).Grow(1)
@@ -368,42 +355,76 @@ func (a *application) historyViewContent(c *ui.Context) {
 			})
 			ui.Box(c).Width(1).FillHeight().Background(porcelain.Border)
 
-			// Right: Selected Run Detail
+			// Right: Selected Run Audit Dossier
+			if !hasSelected {
+				ui.Column(c).Grow(1).Shrink(1).MinHeight(0).FillHeight().Background(marathonWhite).AlignItems(ui.Center).Justify(ui.Center).Gap(10).Padding(24).Children(func() {
+					ui.Text(c, a.tr("暂无可用运行记录。")).FontSize(14).TextColor(porcelain.TextMuted)
+					ui.Row(c).Gap(8).Children(func() {
+						if a.historyTaskFilter != "" || a.historyFilter != historyFilterAll {
+							porcelainButton(c, a.tr("清除筛选")).OnClick(func() {
+								a.historyFilter = historyFilterAll
+								a.historyTaskFilter = ""
+								a.historyHighlightDest = ""
+							})
+						}
+						porcelainButton(c, a.tr("刷新")).Disabled(a.logReading).OnClick(a.refreshDestinationLog)
+						porcelainPrimaryButton(c, a.tr("打开日志文件")).Disabled(!a.logFileAvailable || a.logReading).OnClick(func() {
+							a.openDestinationLogFile(mygo.Shell.OpenPath)
+						})
+					})
+				})
+				return
+			}
+
 			r := selected.Record
 			porcelainScroll(c, &a.scrolls.historyDetail, func() {
-				ui.Column(c).FillWidth().Padding(16).Gap(10).Children(func() {
-					ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(8).Children(func() {
-						ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(4).Children(func() {
-							ui.Row(c).FillWidth().Wrap().AlignItems(ui.Baseline).Gap(8).Children(func() {
-								ui.Text(c, r.Name+a.tr(" · ")+a.runOutcomeLabel(selected.IsLive, r)).FontSize(16).FontWeight(600).TextColor(a.runOutcomeColor(selected.IsLive, r))
-								if selected.DeletedTask {
-									ui.Text(c, a.tr("已删除")).FontSize(12).TextColor(porcelain.TextMuted)
-								}
-							})
-							if r.SourcePath != "" {
-								ui.Text(c, a.tr("源目录: ")+r.SourcePath).Font("Consolas").FontSize(12).TextColor(porcelain.TextMuted)
+				ui.Column(c).FillWidth().Padding(16, 20, 20, 20).Gap(12).Children(func() {
+					// Inverted Pitch-Black Summary NotchCard
+					outcomeBg := a.runOutcomeColor(selected.IsLive, r)
+					outcomeFg := marathonWhite
+					if selected.IsLive {
+						outcomeBg = marathonAccent
+						outcomeFg = marathonBlack
+					}
+					marathonInvNotchCard(c, func() {
+						ui.Row(c).FillWidth().Wrap().AlignItems(ui.Center).Gap(10).Children(func() {
+							ui.Text(c, r.Name).FontSize(20).FontWeight(700).TextColor(marathonWhite)
+							marathonBadge(c, a.runOutcomeLabel(selected.IsLive, r), outcomeBg, outcomeFg)
+							if selected.DeletedTask {
+								marathonBadge(c, a.tr("已删除"), marathonDarkCtrl, marathonDarkMuted)
 							}
-							if a.historyDetails {
-								ui.Text(c, fmt.Sprintf(a.tr("任务 %s · 运行 %s · %s / %s"), r.TaskID, r.ID, r.Kind, a.tr(string(r.Origin)))).Font("Consolas").FontSize(12).TextColor(porcelain.TextMuted)
-							}
-							ui.Text(c, a.tr("开始: ")+r.Started.Local().Format("2006-01-02 15:04:05 MST")).FontSize(13)
+						})
+						if r.SourcePath != "" {
+							ui.Text(c, a.tr("源目录: ")+r.SourcePath).Font("Consolas").FontSize(12).TextColor(marathonDarkMuted)
+						}
+						if a.historyDetails {
+							ui.Text(c, fmt.Sprintf(a.tr("任务 %s · 运行 %s · %s / %s"), r.TaskID, r.ID, r.Kind, a.tr(string(r.Origin)))).Font("Consolas").FontSize(12).TextColor(marathonDarkMuted)
+						}
+						ui.Row(c).FillWidth().Wrap().Gap(14).Children(func() {
+							ui.Text(c, a.tr("开始: ")+r.Started.Local().Format("2006-01-02 15:04:05 MST")).Font("Consolas").FontSize(12).TextColor(marathonWhite)
 							if !r.Ended.IsZero() {
 								endedText := a.tr("结束: ") + r.Ended.Local().Format("2006-01-02 15:04:05 MST")
 								if dur := formatRunDuration(r.Started, r.Ended); dur != "" {
 									endedText += " (" + dur + ")"
 								}
-								ui.Text(c, endedText).FontSize(13)
-							} else if !selected.IsLive {
-								ui.Text(c, a.tr("未记录结束；可能已有文件操作，请核对，不能视作成功或未执行。")).FontSize(13).TextColor(porcelain.Warning)
+								ui.Text(c, endedText).Font("Consolas").FontSize(12).TextColor(marathonDarkMuted)
 							}
 						})
+						if r.Ended.IsZero() && !selected.IsLive {
+							ui.Text(c, a.tr("未记录结束；可能已有文件操作，请核对，不能视作成功或未执行。")).FontSize(12).TextColor(porcelain.Warning)
+						}
+					}, func() {
+						marathonDarkToggle(c, a.tr("诊断详情"), a.historyDetails).OnClick(func() { a.historyDetails = !a.historyDetails })
 						if a.historyTaskFilter == "" && r.TaskID != "" {
 							taskID := r.TaskID
-							porcelainCompactButton(c, a.tr("仅看此任务")).OnClick(func() {
+							marathonDarkButton(c, a.tr("仅看此任务")).OnClick(func() {
 								a.historyTaskFilter = taskID
 								a.historyHighlightDest = ""
 							})
 						}
+						marathonDarkButton(c, a.tr("刷新")).Disabled(a.logReading).OnClick(a.refreshDestinationLog)
+					}, a.tr("打开日志文件"), false, !a.logFileAvailable || a.logReading, func() {
+						a.openDestinationLogFile(mygo.Shell.OpenPath)
 					})
 
 					if selected.IsLive {
@@ -413,61 +434,68 @@ func (a *application) historyViewContent(c *ui.Context) {
 						a.renderLogErrorBlock(c, r.Error, porcelain.Danger)
 					}
 
-					for _, g := range r.Goals {
-						highlighted := a.historyHighlightDest != "" && g.ID == a.historyHighlightDest
-						cardBg := porcelain.Surface
-						cardBorder := porcelain.Border
-						if highlighted {
-							cardBg = ribbonBlueSoft
-							cardBorder = ribbonBlue
-						}
-						goalColor := porcelain.Text
-						if g.Error != "" {
-							goalColor = porcelain.Danger
-						} else if g.State == syncengine.DestinationCanceled || g.State == syncengine.DestinationInterrupted || g.State == syncengine.DestinationIncomplete {
-							goalColor = porcelain.Warning
-						} else if g.State == syncengine.DestinationRunning {
-							goalColor = ribbonBlue
-						} else if g.State == syncengine.DestinationSucceeded {
-							goalColor = porcelain.Success
-						}
+					ui.Column(c).FillWidth().Gap(8).Children(func() {
+						for _, g := range r.Goals {
+							highlighted := a.historyHighlightDest != "" && g.ID == a.historyHighlightDest
+							cardBg := marathonSoft
+							if highlighted {
+								cardBg = marathonAccentTint
+							}
+							goalColor := porcelain.Text
+							stripeColor := porcelain.Border
+							if g.Error != "" {
+								goalColor = porcelain.Danger
+								stripeColor = marathonMirror
+							} else if g.State == syncengine.DestinationCanceled || g.State == syncengine.DestinationInterrupted || g.State == syncengine.DestinationIncomplete {
+								goalColor = porcelain.Warning
+								stripeColor = porcelain.Warning
+							} else if g.State == syncengine.DestinationRunning {
+								goalColor = ribbonBlue
+								stripeColor = ribbonBlue
+							} else if g.State == syncengine.DestinationSucceeded {
+								goalColor = porcelain.Success
+								stripeColor = porcelain.Success
+							}
 
-						ui.Column(c).FillWidth().Padding(12).Gap(4).Background(cardBg).Border(1, cardBorder).Children(func() {
-							ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Children(func() {
-								ui.Text(c, g.Name+a.tr(" · ")+a.tr(string(g.State))).FontSize(14).FontWeight(600).TextColor(goalColor).Grow(1)
-								if highlighted {
-									ui.Text(c, a.tr("已定位")).FontSize(12).FontWeight(600).TextColor(ribbonBlue)
+							ui.Column(c).FillWidth().Padding(12, 14, 12, 18).Gap(4).Background(cardBg).Border(1, porcelain.Border).DrawOver(func(p *ui.Painter, rc ui.Rect) {
+								p.Fill(ui.Rect{X: rc.X, Y: rc.Y, W: 6, H: rc.H}, stripeColor, 0)
+							}).Children(func() {
+								ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Children(func() {
+									ui.Text(c, g.Name+a.tr(" · ")+a.tr(string(g.State))).FontSize(14).FontWeight(700).TextColor(goalColor).Grow(1)
+									if highlighted {
+										marathonBadge(c, a.tr("已定位"), marathonAccent, marathonBlack)
+									}
+								})
+								if g.TargetPath != "" {
+									ui.Text(c, a.tr("目标目录: ")+g.TargetPath).Font("Consolas").FontSize(12).TextColor(porcelain.TextMuted)
+								}
+								if g.Stage != "" {
+									ui.Text(c, a.tr("阶段: ")+a.tr(g.Stage)).FontSize(12).TextColor(porcelain.TextMuted)
+								}
+								if a.historyDetails {
+									ui.Text(c, a.tr("目标ID: ")+string(g.ID)).Font("Consolas").FontSize(12).TextColor(porcelain.TextMuted)
+									if !g.Started.IsZero() {
+										ui.Text(c, a.tr("目标开始: ")+g.Started.Local().Format("01-02 15:04:05")).FontSize(12).TextColor(porcelain.TextMuted)
+									}
+									if !g.Ended.IsZero() {
+										ui.Text(c, a.tr("目标结束: ")+g.Ended.Local().Format("01-02 15:04:05")).FontSize(12).TextColor(porcelain.TextMuted)
+									}
+								}
+								if !selected.IsLive && r.Outcome != appcore.OutcomeRunning {
+									if counts := a.runCounts(g, a.historyDetails); counts != "" {
+										ui.Text(c, counts).FontSize(13)
+									}
+								} else if selected.IsLive && g.State == syncengine.DestinationRunning {
+									ui.Text(c, a.destinationStatus(syncengine.DestinationResult{ID: g.ID, Name: g.Name, State: g.State, Progress: g.Counts}, true, time.Now())).Font("Consolas").FontSize(12).TextColor(ribbonBlue)
+								}
+								if g.Error != "" {
+									a.renderLogErrorBlock(c, g.Error, porcelain.Danger)
 								}
 							})
-							if g.TargetPath != "" {
-								ui.Text(c, a.tr("目标目录: ")+g.TargetPath).Font("Consolas").FontSize(12).TextColor(porcelain.TextMuted)
-							}
-							if g.Stage != "" {
-								ui.Text(c, a.tr("阶段: ")+a.tr(g.Stage)).FontSize(12).TextColor(porcelain.TextMuted)
-							}
-							if a.historyDetails {
-								ui.Text(c, a.tr("目标ID: ")+string(g.ID)).Font("Consolas").FontSize(12).TextColor(porcelain.TextMuted)
-								if !g.Started.IsZero() {
-									ui.Text(c, a.tr("目标开始: ")+g.Started.Local().Format("01-02 15:04:05")).FontSize(12).TextColor(porcelain.TextMuted)
-								}
-								if !g.Ended.IsZero() {
-									ui.Text(c, a.tr("目标结束: ")+g.Ended.Local().Format("01-02 15:04:05")).FontSize(12).TextColor(porcelain.TextMuted)
-								}
-							}
-							if !selected.IsLive && r.Outcome != appcore.OutcomeRunning {
-								if counts := a.runCounts(g, a.historyDetails); counts != "" {
-									ui.Text(c, counts).FontSize(13)
-								}
-							} else if selected.IsLive && g.State == syncengine.DestinationRunning {
-								ui.Text(c, a.destinationStatus(syncengine.DestinationResult{ID: g.ID, Name: g.Name, State: g.State, Progress: g.Counts}, true, time.Now())).Font("Consolas").FontSize(12).TextColor(ribbonBlue)
-							}
-							if g.Error != "" {
-								a.renderLogErrorBlock(c, g.Error, porcelain.Danger)
-							}
-						})
-					}
+						}
+					})
 				})
-			}).Grow(1).Shrink(1).MinHeight(0).FillHeight().Background(porcelain.Background)
+			}).Grow(1).Shrink(1).MinHeight(0).FillHeight().Background(marathonWhite)
 		})
 	})
 }

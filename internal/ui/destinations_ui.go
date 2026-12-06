@@ -236,12 +236,16 @@ func (a *application) destinationWorkspaceView(c *ui.Context) {
 	_, hasDestOverlap := a.destinationOverlapMessage(s.targetID, s.target)
 
 	ui.Column(c).Grow(1).Shrink(1).MinHeight(0).FillWidth().Gap(0).Children(func() {
-		// Breadcrumb Header Strip
-		ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(10).Padding(8, 16).Background(ribbonBlueSoft).BorderWidth(0, 0, 1, 0).BorderColor(porcelain.Border).Children(func() {
-			porcelainCompactButton(c, "← "+a.tr("返回目标列表")).Disabled(s.busy()).OnClick(func() {
+		// Breadcrumb Header Strip (Pitch-Black Marathon bar)
+		ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(12).Padding(10, 20).Background(marathonBlack).BorderWidth(0, 0, 1, 0).BorderColor(marathonBlackLine).Children(func() {
+			marathonDarkButton(c, "← "+a.tr("返回目标列表")).Disabled(s.busy()).OnClick(func() {
 				a.cancelDestination(s.targetID)
 				a.closeTaskEditor()
 			})
+			destTitle := strings.TrimSpace(s.targetName)
+			if destTitle != "" {
+				ui.Text(c, destTitle).FontSize(14).FontWeight(700).TextColor(marathonWhite).Grow(1).Shrink(1).MinWidth(0).SingleLine().Ellipsis("…")
+			}
 		})
 
 		if a.taskError != nil {

@@ -12,87 +12,104 @@ import (
 
 func porcelainSection(c *ui.Context, title string, content func()) {
 	ui.Column(c).FillWidth().Gap(2).Children(func() {
-		ui.Text(c, title).Font("Consolas").FontSize(11).TextColor(porcelain.TextMuted).Padding(0, 0, 6, 0)
-		ui.Box(c).Height(1).FillWidth().Background(porcelain.Border)
+		ui.Text(c, title).Font("Consolas").FontSize(12).FontWeight(700).TextColor(porcelain.TextMuted).Padding(0, 0, 6, 0)
+		ui.Box(c).Height(1).FillWidth().Background(marathonHairline)
 		content()
 	})
 }
 func porcelainSettingRow(c *ui.Context, title string, controls func()) {
-	ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(16).Padding(11, 0).Children(func() {
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(16).Padding(10, 0).Children(func() {
 		ui.Text(c, title).Grow(1).Shrink(1).MinWidth(100).FontWeight(500)
 		controls()
 	})
 }
 func (a *application) settingsView(c *ui.Context) {
-	porcelainScroll(c, &a.scrolls.settings, func() {
-		ui.Column(c).FillWidth().LineHeight(1.5).Gap(22).Padding(16, 22).Children(func() {
-			ui.Text(c, a.tr("设置")).FontSize(18).FontWeight(500).Padding(0, 0, 6, 0)
-			porcelainSection(c, a.tr("常规"), func() {
-				porcelainSettingRow(c, a.tr("界面语言"), func() {
-					ui.Row(c).Gap(0).Wrap().Shrink(1).MinWidth(0).Children(func() {
-						porcelainSegment(c, a.tr("系统默认"), a.languagePreference == "").Disabled(a.languageBusy || a.manual.phase == manualLoading).OnClick(func() { a.changeLanguage("") })
-						for _, i := range []int{0, 2, 3, 1} {
-							choice := languageChoices[i]
-							tag := choice.tag
-							porcelainSegment(c, choice.name, a.languagePreference == tag).Disabled(a.languageBusy || a.manual.phase == manualLoading).OnClick(func() { a.changeLanguage(tag) })
-						}
-					})
-				})
-				if a.languageBusy {
-					ui.Text(c, a.tr("正在保存语言…")).FontSize(12)
-				}
-				if a.languageError != nil {
-					ui.Text(c, a.tr("语言设置未能保存或读取；请保留并检查 Data/locale 后重试。当前界面可能只在本次生效。")).TextColor(porcelain.Danger)
-					ui.Text(c, a.languageError.Error()).FontSize(12)
-				}
-			})
-			a.commonSettingsView(c)
-			porcelainSection(c, a.tr("存储"), func() {
-				porcelainSettingRow(c, a.tr("数据目录"), func() {
-					porcelainButton(c, a.tr("打开数据目录")).OnClick(func() {
+	ui.Column(c).Fill().Background(marathonBlack).Children(func() {
+		porcelainScroll(c, &a.scrolls.settings, func() {
+			ui.Column(c).FillWidth().Padding(20, 24).AlignItems(ui.Center).Children(func() {
+				ui.Column(c).FillWidth().MaxWidth(920).LineHeight(1.45).Gap(18).Children(func() {
+					ui.Text(c, a.tr("设置")).FontSize(22).FontWeight(700).TextColor(marathonWhite)
+
+					// Card 1: 常规 · 启动 · 窗口 (standard borderless White NotchCard)
+					marathonDarkNotchCard(c, func() {
+						porcelainSection(c, a.tr("常规"), func() {
+							porcelainSettingRow(c, a.tr("界面语言"), func() {
+								ui.Row(c).Gap(0).Wrap().Shrink(1).MinWidth(0).Children(func() {
+									porcelainSegment(c, a.tr("系统默认"), a.languagePreference == "").Disabled(a.languageBusy || a.manual.phase == manualLoading).OnClick(func() { a.changeLanguage("") })
+									for _, i := range []int{0, 2, 3, 1} {
+										choice := languageChoices[i]
+										tag := choice.tag
+										porcelainSegment(c, choice.name, a.languagePreference == tag).Disabled(a.languageBusy || a.manual.phase == manualLoading).OnClick(func() { a.changeLanguage(tag) })
+									}
+								})
+							})
+							if a.languageBusy {
+								ui.Text(c, a.tr("正在保存语言…")).FontSize(12)
+							}
+							if a.languageError != nil {
+								ui.Text(c, a.tr("语言设置未能保存或读取；请保留并检查 Data/locale 后重试。当前界面可能只在本次生效。")).TextColor(porcelain.Danger)
+								ui.Text(c, a.languageError.Error()).FontSize(12)
+							}
+						})
+						a.commonSettingsView(c)
+					}, nil, "", false, false, 48, nil)
+
+					// Card 2: 存储 · 任务与迁移 (Notch CTA: 打开数据目录)
+					marathonDarkNotchCard(c, func() {
+						porcelainSection(c, a.tr("存储"), func() {
+							ui.Column(c).FillWidth().Gap(6).Padding(10, 0).Children(func() {
+								ui.Text(c, a.tr("数据目录")).FontWeight(500)
+								porcelainPath(c, winutil.PathLabel(a.installation.Data))
+								if a.openDataError != nil {
+									ui.Text(c, a.tr("无法打开数据目录：%s", a.openDataError.Error())).TextColor(porcelain.Danger)
+								}
+							})
+							ui.Box(c).Height(1).FillWidth().Background(marathonHairline)
+							porcelainSettingRow(c, a.tr("打开旧版设置或记录"), func() {
+								porcelainButton(c, a.tr("打开旧版设置或记录")).Disabled(a.commonBusy || a.configBusy() || a.languageBusy).OnClick(a.openLegacyData)
+							})
+							if a.legacyDataError != nil {
+								ui.Text(c, a.tr("无法打开旧版设置或记录：%s", a.legacyDataError.Error())).TextColor(porcelain.Danger)
+							}
+						})
+						porcelainSection(c, a.tr("任务与迁移"), func() {
+							porcelainSettingRow(c, a.tr("导入旧任务"), func() {
+								porcelainButton(c, a.tr("导入旧任务")).Disabled(!a.canCreateTask()).OnClick(a.beginImport)
+							})
+							ui.Box(c).Height(1).FillWidth().Background(marathonHairline)
+							porcelainSettingRow(c, a.tr("旧正则迁移"), func() {
+								porcelainButton(c, a.tr("旧正则迁移")).Disabled(!a.canEditTask(a.manual.id) || a.manual.id == "").OnClick(a.beginRegexMigration)
+							})
+							ui.Box(c).Height(1).FillWidth().Background(marathonHairline)
+							porcelainSettingRow(c, a.tr("重新载入"), func() {
+								ui.Row(c).Gap(8).Children(func() {
+									porcelainButton(c, a.tr("重新载入")).Disabled(a.configBusy() || a.isRunning()).OnClick(a.reloadTasks)
+									porcelainButton(c, a.tr("重新载入设置")).Disabled(a.commonBusy).OnClick(a.reloadCommon)
+								})
+							})
+						})
+					}, nil, a.tr("打开数据目录"), false, false, 48, func() {
 						a.openDataError = openShellPath(a.installation.Data)
 					})
-				})
-				if a.openDataError != nil {
-					ui.Text(c, a.tr("无法打开数据目录：%s", a.openDataError.Error())).TextColor(porcelain.Danger)
-				}
-				porcelainPath(c, winutil.PathLabel(a.installation.Data))
-				porcelainButton(c, a.tr("打开旧版设置或记录")).Disabled(a.commonBusy || a.configBusy() || a.languageBusy).OnClick(a.openLegacyData)
-				if a.legacyDataError != nil {
-					ui.Text(c, a.tr("无法打开旧版设置或记录：%s", a.legacyDataError.Error())).TextColor(porcelain.Danger)
-				}
-			})
-			porcelainSection(c, a.tr("任务与迁移"), func() {
-				porcelainSettingRow(c, a.tr("导入旧任务"), func() {
-					porcelainButton(c, a.tr("导入旧任务")).Disabled(!a.canCreateTask()).OnClick(a.beginImport)
-				})
-				ui.Box(c).Height(1).FillWidth().Background(porcelain.Border)
-				porcelainSettingRow(c, a.tr("旧正则迁移"), func() {
-					porcelainButton(c, a.tr("旧正则迁移")).Disabled(!a.canEditTask(a.manual.id) || a.manual.id == "").OnClick(a.beginRegexMigration)
-				})
-				ui.Box(c).Height(1).FillWidth().Background(porcelain.Border)
-				porcelainSettingRow(c, a.tr("重新载入"), func() {
-					ui.Row(c).Gap(8).Children(func() {
-						porcelainButton(c, a.tr("重新载入")).Disabled(a.configBusy() || a.isRunning()).OnClick(a.reloadTasks)
-						porcelainButton(c, a.tr("重新载入设置")).Disabled(a.commonBusy).OnClick(a.reloadCommon)
-					})
-				})
-			})
-			porcelainSection(c, a.tr("关于"), func() {
-				ui.Row(c).Gap(14).AlignItems(ui.Center).Padding(11, 0).FillWidth().Children(func() {
-					if maidAvatar != nil {
-						ui.Image(c, maidAvatar).Size(40, 40)
-					}
-					ui.Column(c).Gap(2).Grow(1).Children(func() {
-						ui.Text(c, "SyncMaid").Bold()
-						ui.Text(c, appVersion).Font("Consolas").FontSize(14).TextColor(porcelain.TextMuted)
-					})
-					ribbonDangerButton(c, a.tr("Exit")).OnClick(a.requestQuit)
-				})
-			})
 
-		})
-	}).Grow(1).Shrink(1).MinHeight(0).FillWidth()
+					// Card 3: 关于 (Danger Notch CTA: Exit)
+					marathonDarkNotchCard(c, func() {
+						porcelainSection(c, a.tr("关于"), func() {
+							ui.Row(c).Gap(14).AlignItems(ui.Center).Padding(10, 0, 2, 0).FillWidth().Children(func() {
+								if maidAvatar != nil {
+									ui.Image(c, maidAvatar).Size(44, 44)
+								}
+								ui.Column(c).Gap(2).Grow(1).Children(func() {
+									ui.Text(c, "SyncMaid").FontSize(16).FontWeight(700)
+									ui.Text(c, appVersion).Font("Consolas").FontSize(14).TextColor(porcelain.TextMuted)
+								})
+							})
+						})
+					}, nil, a.tr("Exit"), true, false, 48, a.requestQuit)
+				})
+			})
+		}).Grow(1).Shrink(1).MinHeight(0).FillWidth()
+	})
 }
 func porcelainBoundSwitch(c *ui.Context, value bool, label string, disabled bool, onToggle func(bool)) {
 	state := value
