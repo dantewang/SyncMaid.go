@@ -103,7 +103,7 @@ func renderHistoryView(c *ui.Context, s *theme.Spec, st *state.AppState, act Act
 					ui.Column(c).Gap(2).Children(func() {
 						ui.Row(c).AlignItems(ui.Center).Gap(s.Space(2)).Children(func() {
 							ui.Text(c, rec.Name).Font(s.FontSans).FontSize(15).Bold().TextColor(s.Colors.TextPrimary)
-							kit.Tag(c, s, string(rec.Outcome), outcomeTone(rec.Outcome), true)
+							kit.Tag(c, s, act.tr(string(rec.Outcome)), outcomeTone(rec.Outcome), true)
 							if selected.TaskDeleted {
 								kit.Tag(c, s, act.tr("已删除任务"), kit.ToneWarn, false)
 							}
@@ -174,7 +174,7 @@ func renderHistoryView(c *ui.Context, s *theme.Spec, st *state.AppState, act Act
 								if g.Error != "" {
 									sumKey, _ := appcore.ClassifySyncError(g.Error)
 									ui.Row(c).WidthPercent(100).Padding(0, s.Space(3), s.Space(2), s.Space(3)).Children(func() {
-										ui.Text(c, fmt.Sprintf("%s · %s", act.tr(sumKey), g.Error)).
+										ui.Text(c, fmt.Sprintf("%s · %s", act.tr(sumKey), act.tr(g.Error))).
 											Font(s.FontMono).
 											FontSize(11).
 											TextColor(s.Colors.Danger)
@@ -234,7 +234,7 @@ func renderHistoryRow(c *ui.Context, s *theme.Spec, entry state.HistoryEntry, ac
 						kit.Tag(c, s, T("已删除"), kit.ToneWarn, false)
 					}
 				})
-				kit.Tag(c, s, string(rec.Outcome), outcomeTone(rec.Outcome), false)
+				kit.Tag(c, s, T(string(rec.Outcome)), outcomeTone(rec.Outcome), false)
 			})
 			ui.Row(c).WidthPercent(100).AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {
 				ts := ""
