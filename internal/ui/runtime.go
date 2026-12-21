@@ -258,8 +258,37 @@ func (ctrl *Controller) dispatch(fn func()) {
 	}
 }
 
+// toastTTL is how long non-error toasts stay up; errors stay until replaced
+// or until the next run starts.
+const toastTTL = 5 * time.Second
+
 func (ctrl *Controller) setToast(msg string, isErr bool, isWarn bool) {
-	ctrl.st.Toast = &state.ToastState{Message: msg, IsError: isErr, IsWarn: isWarn}
+	toast := &state.ToastState{Message: msg, IsError: isErr, IsWarn: isWarn}
+	ctrl.st.Toast = toast
+	if !isErr && ctrl.win != nil {
+		time.AfterFunc(toastTTL, func() {
+			ctrl.dispatch(func() {
+				if ctrl.st.Toast == toast {
+					ctrl.st.Toast = nil
+				}
+			})
+		})
+	}
+}
+
+// runEndToast describes how a run ended in user terms instead of raw Go errors.
+func runEndToast(taskName string, runErr error, t func(string) string) (msg string, isErr, isWarn bool) {
+	switch {
+	case runErr == nil:
+		return taskName + ": " + t("完成"), false, false
+	case errors.Is(runErr, syncengine.ErrMirrorDeclined):
+		return taskName + ": " + t(syncengine.ErrMirrorDeclined.Error()), false, true
+	case errors.Is(runErr, context.Canceled):
+		return taskName + ": " + t("已停止"), false, true
+	default:
+		summary, _ := appcore.ClassifySyncError(runErr.Error())
+		return taskName + ": " + t("失败") + " · " + t(summary), true, false
+	}
 }
 
 func (ctrl *Controller) saveCommonSettings() {
@@ -865,6 +894,7 @@ func (ctrl *Controller) executeOneRun(ctx context.Context, job queuedRun, batchI
 			ctrl.st.LiveRun = &snap
 		})
 	}
+	ctrl.dispatch(func() { ctrl.st.Toast = nil }) // drop the previous run's result
 	pushLive(true)
 
 	var activeIDs []taskconfig.ID
@@ -928,11 +958,7 @@ func (ctrl *Controller) executeOneRun(ctx context.Context, job queuedRun, batchI
 	ctrl.dispatch(func() {
 		ctrl.st.History = histData
 		ctrl.st.LiveRun = nil
-		if runErr != nil {
-			ctrl.setToast(runErr.Error(), true, false)
-		} else {
-			ctrl.setToast(t.Name+": "+ctrl.t("完成"), false, false)
-		}
+		ctrl.setToast(runEndToast(t.Name, runErr, ctrl.t))
 	})
 }
 
