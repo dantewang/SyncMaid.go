@@ -68,6 +68,7 @@ type Actions struct {
 	OnConfirmDelete  func()
 	OnUnsavedResolve func(saveFirst bool) // true=save&continue, false=discard&continue
 	OnDismissModal   func()
+	OnDismissToast   func()
 }
 
 func (a Actions) tr(k string) string {

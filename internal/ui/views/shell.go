@@ -38,11 +38,14 @@ func RenderApp(c *ui.Context, s *theme.Spec, st *state.AppState, act Actions) {
 			} else if st.Toast.IsWarn {
 				tone = kit.ToneWarn
 			}
-			kit.ToastBanner(c, s, tone, st.Toast.Message).
+			toast := kit.ToastBanner(c, s, tone, st.Toast.Message).
 				Key("toast-banner").
 				Absolute().
 				Right(s.Space(4)).
 				Bottom(s.Space(4))
+			if toast.Clicked() && act.OnDismissToast != nil {
+				act.OnDismissToast()
+			}
 		})
 	}
 

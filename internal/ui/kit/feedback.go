@@ -160,8 +160,11 @@ func Strip(c *ui.Context, s *theme.Spec, tone TagTone, content func(), action fu
 }
 
 // ToastBanner renders a high-contrast Swiss inverse notification pill.
+// Clicking it reports Clicked() so callers can dismiss it.
 func ToastBanner(c *ui.Context, s *theme.Spec, tone TagTone, message string) ui.Element {
-	el := ui.Row(c).
+	el := ui.ButtonBase(c).
+		Cursor(ui.CursorPointer).
+		Label(message).
 		Padding(s.Space(2), s.Space(3)).
 		Background(s.Colors.Inverse).
 		Radius(s.Geometry.RadiusMD).

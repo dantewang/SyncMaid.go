@@ -262,6 +262,27 @@ func (ctrl *Controller) dispatch(fn func()) {
 // or until the next run starts.
 const toastTTL = 5 * time.Second
 
+// showRunEnd shows a job's result without letting a later success in the same
+// batch hide an earlier failure (a new batch clears the toast in enqueueRun).
+func (ctrl *Controller) showRunEnd(msg string, isErr, isWarn bool) {
+	if !isErr && ctrl.st.Toast != nil && ctrl.st.Toast.IsError {
+		return
+	}
+	ctrl.setToast(msg, isErr, isWarn)
+}
+
+// failedDestinations lists, in task order, destinations that ended unfinished.
+func failedDestinations(q syncengine.ManualTaskRequest, results syncengine.MultipleResult) []string {
+	var names []string
+	for _, d := range q.Destinations {
+		switch results[d.ID].State {
+		case syncengine.DestinationFailed, syncengine.DestinationIncomplete, syncengine.DestinationInterrupted:
+			names = append(names, results[d.ID].Name)
+		}
+	}
+	return names
+}
+
 func (ctrl *Controller) setToast(msg string, isErr bool, isWarn bool) {
 	toast := &state.ToastState{Message: msg, IsError: isErr, IsWarn: isWarn}
 	ctrl.st.Toast = toast
@@ -277,7 +298,8 @@ func (ctrl *Controller) setToast(msg string, isErr bool, isWarn bool) {
 }
 
 // runEndToast describes how a run ended in user terms instead of raw Go errors.
-func runEndToast(taskName string, runErr error, t func(string) string) (msg string, isErr, isWarn bool) {
+// failedDests names the destinations that did not finish, for multi-destination tasks.
+func runEndToast(taskName string, failedDests []string, runErr error, t func(string) string) (msg string, isErr, isWarn bool) {
 	switch {
 	case runErr == nil:
 		return taskName + ": " + t("完成"), false, false
@@ -287,7 +309,11 @@ func runEndToast(taskName string, runErr error, t func(string) string) (msg stri
 		return taskName + ": " + t("已停止"), false, true
 	default:
 		summary, _ := appcore.ClassifySyncError(runErr.Error())
-		return taskName + ": " + t("失败") + " · " + t(summary), true, false
+		msg = taskName + ": " + t("失败")
+		if len(failedDests) > 0 {
+			msg += " (" + strings.Join(failedDests, ", ") + ")"
+		}
+		return msg + " · " + t(summary), true, false
 	}
 }
 
@@ -472,6 +498,7 @@ func (ctrl *Controller) actions() views.Actions {
 		OnConfirmDelete:       func() { ctrl.confirmDelete() },
 		OnUnsavedResolve:      func(saveFirst bool) { ctrl.resolveUnsavedGuard(saveFirst) },
 		OnDismissModal:        func() { ctrl.st.Modal = state.ModalState{}; ctrl.rebuildSchedulers() },
+		OnDismissToast:        func() { ctrl.st.Toast = nil },
 	}
 }
 
@@ -819,6 +846,9 @@ func (ctrl *Controller) enqueueRun(id taskconfig.ID, automatic bool, origin appc
 	ctrl.runActive = true
 	ctrl.runMu.Unlock()
 	if !busy {
+		// New batch: drop the previous batch's result. Not per job, so an error
+		// from an earlier job in the same batch stays visible.
+		ctrl.dispatch(func() { ctrl.st.Toast = nil })
 		go ctrl.runWorkerLoop()
 	}
 }
@@ -894,7 +924,6 @@ func (ctrl *Controller) executeOneRun(ctx context.Context, job queuedRun, batchI
 			ctrl.st.LiveRun = &snap
 		})
 	}
-	ctrl.dispatch(func() { ctrl.st.Toast = nil }) // drop the previous run's result
 	pushLive(true)
 
 	var activeIDs []taskconfig.ID
@@ -958,7 +987,7 @@ func (ctrl *Controller) executeOneRun(ctx context.Context, job queuedRun, batchI
 	ctrl.dispatch(func() {
 		ctrl.st.History = histData
 		ctrl.st.LiveRun = nil
-		ctrl.setToast(runEndToast(t.Name, runErr, ctrl.t))
+		ctrl.showRunEnd(runEndToast(t.Name, failedDestinations(q, results), runErr, ctrl.t))
 	})
 }
 
