@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"syncmaid/internal/appcore"
+	"syncmaid/internal/syncengine"
 	"syncmaid/internal/taskconfig"
 	"syncmaid/internal/ui/kit"
 	"syncmaid/internal/ui/state"
@@ -581,7 +582,7 @@ func renderLiveRunPanel(c *ui.Context, s *theme.Spec, st *state.AppState, act Ac
 							p := d.Result.Progress
 							tableCellMono(c, s, doneOfPlanned(p.Copied+p.Moved, p.PlannedCopyFiles), 112, true, s.Colors.TextPrimary)
 							tableCellMono(c, s, fmt.Sprintf("%d", p.Unchanged), 64, true, s.Colors.TextSecondary)
-							tableCellMono(c, s, doneOfPlanned(p.Removed+p.RemovedDirs, p.PlannedRemoveFiles+p.PlannedRemoveDirs), 112, true, s.Colors.TextSecondary)
+							tableCellMono(c, s, removedCell(p), 112, true, s.Colors.TextSecondary)
 							tableCellMono(c, s, fmt.Sprintf("%d", d.Result.Progress.Deferred), 56, true, s.Colors.Warning)
 							tableCellMono(c, s, fmt.Sprintf("%d", d.Result.Progress.Failed), 56, true, s.Colors.Danger)
 						})
@@ -673,6 +674,18 @@ func formatTriggerSummary(tr taskconfig.Trigger, T func(string) string) string {
 func doneOfPlanned(done, planned int) string {
 	if planned > 0 {
 		return fmt.Sprintf("%d / %d", done, planned)
+	}
+	return fmt.Sprintf("%d", done)
+}
+
+// removedCell shows deleted / planned only once the exact cleanup list exists.
+// During copy, PlannedRemove* is just an estimate for the progress bar, so it
+// is not shown as if it were the plan.
+func removedCell(p syncengine.TransferProgress) string {
+	done := p.Removed + p.RemovedDirs
+	switch p.Stage {
+	case "等待删除确认", "移除多余文件", "清理多余空目录":
+		return doneOfPlanned(done, p.PlannedRemoveFiles+p.PlannedRemoveDirs)
 	}
 	return fmt.Sprintf("%d", done)
 }

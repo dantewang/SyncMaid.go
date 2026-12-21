@@ -167,7 +167,7 @@ func renderHistoryView(c *ui.Context, s *theme.Spec, st *state.AppState, act Act
 									})
 									tableCellMono(c, s, fmt.Sprintf("%d", g.Counts.Copied+g.Counts.Moved), 64, true, s.Colors.TextPrimary)
 									tableCellMono(c, s, fmt.Sprintf("%d", g.Counts.Unchanged), 64, true, s.Colors.TextSecondary)
-									tableCellMono(c, s, fmt.Sprintf("%d", g.Counts.Removed), 64, true, s.Colors.TextSecondary)
+									tableCellMono(c, s, fmt.Sprintf("%d", g.Counts.Removed+g.Counts.RemovedDirs), 64, true, s.Colors.TextSecondary)
 									tableCellMono(c, s, fmt.Sprintf("%d", g.Counts.Deferred), 56, true, s.Colors.Warning)
 									tableCellMono(c, s, fmt.Sprintf("%d", g.Counts.Failed), 56, true, s.Colors.Danger)
 								})
