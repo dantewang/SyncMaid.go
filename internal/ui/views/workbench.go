@@ -576,7 +576,7 @@ func renderLiveRunPanel(c *ui.Context, s *theme.Spec, st *state.AppState, act Ac
 							tableCellMono(c, s, fmt.Sprintf("%02d", i+1), 36, false, s.Colors.TextMuted)
 							ui.Text(c, d.Name).Font(s.FontSans).FontSize(12).Bold().TextColor(s.Colors.TextPrimary).Grow(1).Basis(0).SingleLine().Ellipsis("…")
 							ui.Row(c).Width(120).Children(func() {
-								kit.Tag(c, s, string(d.Result.State), destStateTone(d.Result.State), false)
+								kit.Tag(c, s, act.tr(string(d.Result.State)), destStateTone(d.Result.State), false)
 							})
 							tableCellMono(c, s, fmt.Sprintf("%d", d.Result.Progress.Copied+d.Result.Progress.Moved), 64, true, s.Colors.TextPrimary)
 							tableCellMono(c, s, fmt.Sprintf("%d", d.Result.Progress.Unchanged), 64, true, s.Colors.TextSecondary)

@@ -163,7 +163,7 @@ func renderHistoryView(c *ui.Context, s *theme.Spec, st *state.AppState, act Act
 								ui.Row(c).WidthPercent(100).Padding(s.Space(2), s.Space(3)).AlignItems(ui.Center).Children(func() {
 									ui.Text(c, g.Name).Font(s.FontSans).FontSize(12).Bold().TextColor(s.Colors.TextPrimary).Grow(1).Basis(0).SingleLine().Ellipsis("…")
 									ui.Row(c).Width(120).Children(func() {
-										kit.Tag(c, s, string(g.State), destStateTone(g.State), false)
+										kit.Tag(c, s, act.tr(string(g.State)), destStateTone(g.State), false)
 									})
 									tableCellMono(c, s, fmt.Sprintf("%d", g.Counts.Copied+g.Counts.Moved), 64, true, s.Colors.TextPrimary)
 									tableCellMono(c, s, fmt.Sprintf("%d", g.Counts.Unchanged), 64, true, s.Colors.TextSecondary)

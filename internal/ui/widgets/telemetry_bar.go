@@ -76,7 +76,7 @@ func TelemetryBar(c *ui.Context, s *theme.Spec, snap *appcore.LiveRunSnapshot, T
 			ui.Row(c).WidthPercent(100).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(s.Space(2)).Children(func() {
 				path := snap.CurrentPath
 				if path == "" {
-					path = snap.Stage
+					path = T(snap.Stage)
 				}
 				ui.Text(c, path).
 					Font(s.FontMono).
