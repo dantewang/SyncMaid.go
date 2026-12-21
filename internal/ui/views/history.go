@@ -146,7 +146,7 @@ func renderHistoryView(c *ui.Context, s *theme.Spec, st *state.AppState, act Act
 								tableHeaderCell(c, s, act.tr("状态"), 120, false)
 								tableHeaderCell(c, s, act.tr("复制"), 64, true)
 								tableHeaderCell(c, s, act.tr("未变"), 64, true)
-								tableHeaderCell(c, s, act.tr("删除"), 64, true)
+								tableHeaderCell(c, s, act.tr("已删除"), 64, true)
 								tableHeaderCell(c, s, act.tr("延迟"), 56, true)
 								tableHeaderCell(c, s, act.tr("失败"), 56, true)
 							})

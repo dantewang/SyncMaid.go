@@ -231,7 +231,7 @@
   "圆角": "Radius",
   "备份内任务数": "Tasks in Backup",
   "备份无法恢复：%s": "Could not restore the backup: %s",
-  "复制": "Copying",
+  "复制": "Copied",
   "复制新增和更改的文件；从不删除目标中的文件。": "Copy new and changed files; never delete destination files.",
   "复制新增和更改的文件；多余文件须每次确认后移除。": "Copy new and changed files; removing extras requires confirmation each time.",
   "复制新增和更改的文件；清理多余文件与空目录，达到阈值时确认。": "Copy new and changed files; clean extra files and empty folders, confirming above threshold.",

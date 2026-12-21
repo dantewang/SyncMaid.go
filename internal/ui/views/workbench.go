@@ -550,9 +550,9 @@ func renderLiveRunPanel(c *ui.Context, s *theme.Spec, st *state.AppState, act Ac
 						tableHeaderCell(c, s, "#", 36, false)
 						tableHeaderCell(c, s, act.tr("目标"), 0, false)
 						tableHeaderCell(c, s, act.tr("状态"), 120, false)
-						tableHeaderCell(c, s, act.tr("复制"), 64, true)
+						tableHeaderCell(c, s, act.tr("复制"), 112, true)
 						tableHeaderCell(c, s, act.tr("未变"), 64, true)
-						tableHeaderCell(c, s, act.tr("删除"), 64, true)
+						tableHeaderCell(c, s, act.tr("已删除"), 112, true)
 						tableHeaderCell(c, s, act.tr("延迟"), 56, true)
 						tableHeaderCell(c, s, act.tr("失败"), 56, true)
 					})
@@ -578,9 +578,10 @@ func renderLiveRunPanel(c *ui.Context, s *theme.Spec, st *state.AppState, act Ac
 							ui.Row(c).Width(120).Children(func() {
 								kit.Tag(c, s, act.tr(string(d.Result.State)), destStateTone(d.Result.State), false)
 							})
-							tableCellMono(c, s, fmt.Sprintf("%d", d.Result.Progress.Copied+d.Result.Progress.Moved), 64, true, s.Colors.TextPrimary)
-							tableCellMono(c, s, fmt.Sprintf("%d", d.Result.Progress.Unchanged), 64, true, s.Colors.TextSecondary)
-							tableCellMono(c, s, fmt.Sprintf("%d", d.Result.Progress.Removed), 64, true, s.Colors.TextSecondary)
+							p := d.Result.Progress
+							tableCellMono(c, s, doneOfPlanned(p.Copied+p.Moved, p.PlannedCopyFiles), 112, true, s.Colors.TextPrimary)
+							tableCellMono(c, s, fmt.Sprintf("%d", p.Unchanged), 64, true, s.Colors.TextSecondary)
+							tableCellMono(c, s, doneOfPlanned(p.Removed+p.RemovedDirs, p.PlannedRemoveFiles+p.PlannedRemoveDirs), 112, true, s.Colors.TextSecondary)
 							tableCellMono(c, s, fmt.Sprintf("%d", d.Result.Progress.Deferred), 56, true, s.Colors.Warning)
 							tableCellMono(c, s, fmt.Sprintf("%d", d.Result.Progress.Failed), 56, true, s.Colors.Danger)
 						})
@@ -665,4 +666,13 @@ func formatTriggerSummary(tr taskconfig.Trigger, T func(string) string) string {
 	default:
 		return T("手动")
 	}
+}
+
+// doneOfPlanned renders a live counter as "done / planned" once the plan is
+// known, so in-progress counts are not mistaken for the plan itself.
+func doneOfPlanned(done, planned int) string {
+	if planned > 0 {
+		return fmt.Sprintf("%d / %d", done, planned)
+	}
+	return fmt.Sprintf("%d", done)
 }
